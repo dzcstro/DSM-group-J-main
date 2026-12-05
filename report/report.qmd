@@ -1,10 +1,11 @@
 ---
-title: Project Title
+title: "Fat Tails, Thin Coverage: A Monte Carlo Study of Disclosure Bias in Data Breach Loss Estimates"
 author:
- - Name I, First Name I
- - Name II, First Name II
- - Name III, First Name III
-institute: Name of the University
+ - Coutinho Borlido, Diogo
+ - Pasupathy, Sathya
+ - Poncet, Jeannine
+ - Ribeiro Castro Dany
+institute: HEC Lausanne, University of Lausanne
 date: today
 title-block-banner: "#0095C8" # chosen for the university of lausanne
 toc-location: right
