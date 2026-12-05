@@ -3,11 +3,11 @@
 ::: {.callout-note}
 ## When to Include This Section
 
-Include a Methods section if you:
+
 
 - Apply statistical models (linear regression, logistic regression, etc.)
 - Perform hypothesis testing
-- Use machine learning algorithms
+- Use macine learning algorithms
 - Conduct advanced statistical analyses
 
 If your project is primarily exploratory (descriptive statistics and visualizations only), you can skip this section or keep it minimal.
