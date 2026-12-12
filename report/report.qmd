@@ -60,7 +60,6 @@ execute:
 
 <!-- These are your sections, sections/_quarto_guide.qmd should be deleted -->
 
-{{< include sections/_quarto_guide.qmd >}}
 {{< include sections/_introduction.qmd >}}
 {{< include sections/_data.qmd >}}
 {{< include sections/_eda.qmd >}}
@@ -75,4 +74,4 @@ Swiss National Bank. (n.d.). *Exchange rates: Annual averages*. Retrieved <https
 VERIS Community Database. (n.d.). *VERIS community database (VCDB)*. Retrieved <https://github.com/vz-risk/VCDB>
 
 Rubin, D. B. (1976). Inference and missing data. *Biometrika*, *63*(3), 581--592. <https://doi.org/10.1093/biomet/63.3.581>
-:::
+
