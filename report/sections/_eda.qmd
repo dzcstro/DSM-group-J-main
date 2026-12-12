@@ -1,380 +1,119 @@
-# EDA
+# Exploratory Data Analysis (EDA)
 
-::: {.callout-tip}
-## Exploratory Data Analysis (EDA) Purpose
-
-The goal of EDA is to:
-
-1. **Understand** the structure and patterns in your data
-2. **Identify** relationships between variables
-3. **Detect** anomalies, outliers, and data quality issues
-4. **Generate** hypotheses for further analysis
-5. **Choose** appropriate statistical methods
-
-Good EDA combines **visualizations** + **summary statistics** + **domain knowledge**.
-:::
-
-::: {.callout-important}
-## Interpretation is Key!
-
-**Creating plots is only half the work.** The most important part of EDA is **interpreting** what your visualizations reveal about the data.
-
-For **every plot** you create, you must:
-
-- **Describe** what the plot shows (patterns, trends, distributions)
-- **Explain** why these patterns matter for your research questions
-- **Connect** findings to your project goals and domain context
-- **Justify** subsequent analysis decisions based on these insights
-
-**A plot without interpretation is meaningless.** Your grade depends heavily on the quality of your interpretations, not just the number of plots you create.
-:::
-
-## Univariate Analysis
-
-Examine each variable individually to understand its distribution, central tendency, and spread.
-
-::: {.panel-tabset}
-
-## Distribution Plot
+Upon data preprocessing and data cleaning, we found that out of 10,047 incidents, 324 (3.20%) report a loss amount. Amongst the 324 values, only 322 are usable after excluding the Yahoo outlier and the INR record. The median usable loss is approximately CHF 244,000.
 
 ```{python}
-#| label: fig-performance-dist
-#| fig-cap: "Distribution of performance scores showing approximately normal distribution"
-# Code visibility controlled by format settings in report.qmd
+#| label: fig-bins
+#| fig-cap: "Disclosed losses in CHF on a log scale, with 30 bins (left) and 15 bins (right). The spikes with 30 bins mostly disappear with 15, so they are largely noise from having only 322 amounts."
+#histogram of usable CHF losses (log scale) with two bin widths, to check whether the spikes are noise
 
-import matplotlib.pyplot as plt
-import seaborn as sns
-import pandas as pd
-import numpy as np
-
-# Set publication-quality style
-sns.set_theme(style="whitegrid", context="notebook", 
-              palette="colorblind", font_scale=1.1)
-
-# Create dummy data for demonstration
-np.random.seed(42)
-dummy_performance = pd.DataFrame({
-    "instructor": np.random.choice(["Ilia", "Jane", "John"], size=200),
-    "performance": np.random.normal(0.90, 0.05, size=200).clip(0, 1)
-})
-
-# Create figure
-fig, ax = plt.subplots(figsize=(8, 5))
-
-# Histogram with KDE
-sns.histplot(data=dummy_performance, x="performance", kde=True, 
-             bins=30, color='steelblue', alpha=0.6, ax=ax,
-             edgecolor='black', linewidth=0.5)
-
-# Customize plot
-ax.set_title("Distribution of Student Performance Scores", 
-             fontsize=14, fontweight='bold', pad=15)
-ax.set_xlabel("Performance Score", fontsize=12)
-ax.set_ylabel("Frequency", fontsize=12)
-ax.grid(True, alpha=0.3, linestyle='--')
-
-# Add mean line
-mean_perf = dummy_performance["performance"].mean()
-ax.axvline(mean_perf, color='red', linestyle='--', linewidth=2, 
-           label=f'Mean = {mean_perf:.3f}')
-ax.legend(fontsize=10)
-
+fig, ax = plt.subplots(1, 2, figsize=(10, 4))
+for a, b in zip(ax, [30, 15]):
+    a.hist(np.log10(u["amount_chf"]), bins=b)
+    a.set_title(f"{b} bins")
+    a.set_xlabel("Loss amount (log10 CHF)")
+ax[0].set_ylabel("Number of records")
 plt.tight_layout()
 plt.show()
 ```
 
-## Summary Statistics
+Two histograms above are displayed to compare 30 bins (left in @fig-bins) with several spikes, and the 15 bins which expectedly smoothened out. With only 322 amounts, individual bins capture noise, so we instead opt tointerpret the 15-bin version. On a log-scale the shape is approximately bell-shaped, with a noticeable peak between CHF 100,000 and 1 million. This is consistent with our assumption of a lognormal distribution. The right tail runs to about CHF 1 billion, and the left tail things out, with only about 10's of Swiss francs. In this study therefore we use medians and log scales.
 
 ```{python}
-#| label: tbl-summary-stats
-#| tbl-cap: "Summary statistics for performance scores"
-# Code visibility controlled by format settings in report.qmd
+#| label: fig-ci
+#| fig-cap: "Share of records with a loss amount by sector, with 95% Wilson confidence intervals. Ten largest sectors; wide intervals mean few records."
+#New CI test, the one to be used in our report
+#same as above, disclosure rate by sector (merged sector names) 0.95 wilson C.I
+#10 largest sectors by record count
+#wide intervals mean few records
 
-# Display comprehensive summary statistics
-summary_stats = dummy_performance["performance"].describe()
-print("\n=== Performance Summary Statistics ===")
-print(summary_stats.to_string())
+from statsmodels.stats.proportion import proportion_confint
 
-# Additional statistics
-print(f"\nSkewness: {dummy_performance['performance'].skew():.3f}")
-print(f"Kurtosis: {dummy_performance['performance'].kurtosis():.3f}")
+t2=(df.groupby("sector_name")["disclosed"]
+        .agg(records="count", disclosed="sum")
+        .sort_values("records", ascending=False)
+        .head(10))
+t2["rate"]=t2["disclosed"]/t2["records"]
+lo,hi= proportion_confint(t2["disclosed"], t2["records"], method="wilson")
+
+plt.figure(figsize=(8,5))
+plt.errorbar(t2["rate"] * 100, range(len(t2)),
+             xerr=[(t2["rate"]- lo)*100, (hi-t2["rate"]) * 100], fmt="o")
+plt.yticks(range(len(t2)), [f"{s} (n={n:,})" for s, n in zip(t2.index, t2["records"])])
+plt.gca().invert_yaxis()
+plt.xlabel("Share of records with a loss amount (%)")
+plt.title("Disclosure rate by sector (95% CI)")
+plt.show()
+
+print(t2.assign(rate=(t2["rate"]*100).round(1)))
 ```
 
-## Box Plot
+@fig-ci compares disclosure rates for the ten largest sectors. Finance & insurance (6.8%) and Retail (5.6%) disclose most frequently, while Education (1.2%), Public administration (2.2%), Information (2.6%) and Health care (2.8%) disclose least. The intervals of the smaller sectors are wide, so their rates are uncertain. Counts and rates also point to different sectors: Health care has the most loss amounts (68) but a low rate, because it has the most records, while Finance has a higher rate with fewer records (61 amounts from 893).
 
 ```{python}
-#| label: fig-performance-box
-#| fig-cap: "Box plot showing the five-number summary and outliers"
-# Code visibility controlled by format settings in report.qmd
+#| label: fig-heat
+#| fig-cap: "Disclosure rate by sector and period. Cells with fewer than 20 records are blank."
+#heatmap of disclosure rate (%) by sector and period
+#cells with fewer than 20 records are left blank (too much noise)
+#each cell shows rate and number of records
 
-fig, ax = plt.subplots(figsize=(6, 4))
+top=df["sector_name"].value_counts().head(10).index
 
-# Box plot
-bp = ax.boxplot(dummy_performance["performance"], vert=True, patch_artist=True,
-                label=["Performance"],
-                boxprops=dict(facecolor='lightblue', edgecolor='black', linewidth=1.5),
-                medianprops=dict(color='red', linewidth=2),
-                whiskerprops=dict(color='black', linewidth=1.5),
-                capprops=dict(color='black', linewidth=1.5))
+d2=df[df["sector_name"].isin(top)].dropna(subset=["year"]).copy()
+d2["year"] = d2["year"].astype(int)
+d2["disclosed"] = d2["disclosed"].astype(int)
+d2["period"]=pd.cut(d2["year"], bins=[0, 2012, 2016, 2020, 2030],
+labels=["to 2012", "2013-16", "2017-20", "2021+"])
 
-ax.set_title("Performance Score Distribution (Box Plot)", 
-             fontsize=13, fontweight='bold', pad=15)
-ax.set_ylabel("Performance Score", fontsize=11)
-ax.grid(True, axis='y', alpha=0.3, linestyle='--')
+g=d2.groupby(["sector_name", "period"], observed=False)["disclosed"].agg(["mean", "count"])
+rate= ((g["mean"] * 100).unstack().where(g["count"].unstack() >= 20)).astype(float)
+n = g["count"].unstack()
+labels= rate.round(1).astype(str) + "%\n(n=" + n.astype(str) + ")"
+labels= labels.where(rate.notna(), "")
 
-plt.tight_layout()
+plt.figure(figsize=(8, 6))
+sns.heatmap(rate, annot=labels, fmt="", cmap="Blues", cbar_kws={"label": "Disclosure rate (%)"})
+plt.xlabel("Incident period")
+plt.ylabel("Sector")
+plt.title("Disclosure rate by sector and period")
 plt.show()
 ```
 
-:::
-
-## Bivariate Analysis
-
-Explore relationships between two variables. 
-
-Our univariate analysis in @fig-performance-dist revealed that performance scores follow an approximately normal distribution with a mean of 0.90. The box plot (@fig-performance-box) confirmed this finding and helped identify a few outliers at the lower end of the distribution.
-
-::: {.callout-tip}
-## How to Reference Figures
-
-Use `@fig-label` syntax to reference figures in your text. Quarto automatically numbers them and creates clickable links.
-
-**Examples with figures in this template:**
-
-- `@fig-performance-dist` → See @fig-performance-dist for details
-- `@fig-correlation-matrix` → As shown in @fig-correlation-matrix
-- `@tbl-anova-test` → The ANOVA results in @tbl-anova-test
-
-**Why reference figures?**
-
-1. Automatic numbering (updates if you reorder)
-2. Clickable links in HTML output
-3. Professional academic writing standard
-4. Helps readers find the relevant visualization
-
-**Example usage in text:**
-
-"The distribution shown in @fig-performance-dist indicates..."
-
-"As seen in @fig-correlation-matrix, there is a strong positive correlation..."
-:::
-
-Now let's examine how performance varies across different instructors.
-
-::: {.panel-tabset}
-
-## Grouped Comparison
+@fig-heat splits the rates by period. Disclosure falls over time and is 0% in almost every sector from 2021 onward, even in large cells (for example 0 of 632 Education records). This suggests that recent losses may simply not be recorded yet. The sector gap is also not constant: Finance falls from 9.4% (2013 to 2016) to 2.1% (2017 to 2020), below Education (5.0%), Manufacturing (4.7%) and Public administration (4.0%), and Retail falls from 11.5% (to 2012) to 2.4% (2017 to 2020). Education looks lowest overall partly because 632 of its 1,137 records are from 2021 onward.
 
 ```{python}
-#| label: fig-performance-by-instructor
-#| fig-cap: "Performance scores grouped by instructor showing variation across instructors"
-# Code visibility controlled by format settings in report.qmd
+#| label: fig-dots
+#| fig-cap: "Disclosed losses (CHF, log scale) in the five sectors with at least 15 amounts. Black bars mark medians. Losses overlap widely across sectors."
+#Dot plot of usable losses (log scale and in CHF) by sector, with median marked
+#sectors with fewer than 15 usable amounts are dropped (too few to compare)
 
-fig, ax = plt.subplots(figsize=(8, 5))
+#The plot shows five sectors with at least 15 usable amounts:
+#Finance (60), Information (20), Health care (68), Retail (27) and Public administration (52).
+#Education has only 14, so not included
 
-# Violin plot with individual points
-sns.violinplot(data=dummy_performance, x="instructor", y="performance", 
-               ax=ax, inner="box", palette="Set2", linewidth=1.5,
-               edgecolor='black')
+counts = u["sector_name"].value_counts()
+keep = counts[counts >= 15].index
+order = u[u["sector_name"].isin(keep)].groupby("sector_name")["amount_chf"].median().sort_values().index
 
-# Overlay individual points
-sns.swarmplot(data=dummy_performance, x="instructor", y="performance", 
-              ax=ax, color='black', alpha=0.3, size=3)
-
-# Customize
-ax.set_title("Performance Scores by Instructor", 
-             fontsize=14, fontweight='bold', pad=15)
-ax.set_xlabel("Instructor", fontsize=12)
-ax.set_ylabel("Performance Score", fontsize=12)
-ax.grid(True, axis='y', alpha=0.3, linestyle='--')
-
-plt.tight_layout()
+plt.figure(figsize=(8, 5))
+for i, s in enumerate(order):
+    vals = u.loc[u["sector_name"] == s, "amount_chf"]
+    jitter = np.random.default_rng(42).uniform(-0.2, 0.2, len(vals))
+    plt.scatter(vals, i + jitter, s=12, alpha=0.5)
+    plt.plot(vals.median(), i, "k|", markersize=18)
+plt.xscale("log")
+plt.yticks(range(len(order)), [f"{s} (n={counts[s]})" for s in order])
+plt.xlabel("Loss amount (CHF, log scale)")
+plt.title("Disclosed losses by sector (black bar = median)")
 plt.show()
 ```
 
-## Statistical Test
+In @fig-dots, The black vertical bars represent the medians, and are ordered from Public administration at about CHF 100,000, through Retail and Health care at about 200,000 to 250,000, up to Information and Finance at about 500,000 to 600,000.
 
-```{python}
-#| label: tbl-anova-test
-#| tbl-cap: "ANOVA test results for performance differences across instructors"
-# Code visibility controlled by format settings in report.qmd
+Noticeably, the spread within each sector is far larger than the gaps between medians. Every sector runs over 4 to 6 orders of magnitude, from about CHF 1,000 to 100 million or more, while the medians differ by a factor of about 6.
 
-from scipy import stats
+Public administration appears more clustered tightly, with most points near 100,000.
 
-# Group data by instructor
-groups = [group["performance"].values 
-          for name, group in dummy_performance.groupby("instructor")]
+Information (n=20) appears sparse, so we can say its median is uncertain.
 
-# Perform ANOVA
-f_stat, p_value = stats.f_oneway(*groups)
-
-print("\n=== ANOVA Test Results ===")
-print(f"F-statistic: {f_stat:.4f}")
-print(f"P-value: {p_value:.4f}")
-print(f"\nInterpretation: {'Significant' if p_value < 0.05 else 'Not significant'} difference at α=0.05")
-
-# Group means
-print("\n=== Group Means ===")
-print(dummy_performance.groupby("instructor")["performance"].mean().to_string())
-```
-
-:::
-
-::: {.callout-important}
-## Plot Quality Requirements
-
-Every plot in your report should have:
-
-✓ **Clear title** that explains what's being shown  
-✓ **Labeled axes** with units when applicable  
-✓ **Legend** if multiple groups/series are shown  
-✓ **Appropriate color scheme** (colorblind-friendly)  
-✓ **Proper sizing** (readable text, not too small/large)  
-✓ **Figure caption** using `fig-cap` option  
-
-**Poor plots = Poor grades!** Take time to make your visualizations publication-quality.
-:::
-
-## Correlation Analysis
-
-::: {.panel-tabset}
-
-## Correlation Heatmap
-
-```{python}
-#| label: fig-correlation-matrix
-#| fig-cap: "Correlation matrix showing relationships between numeric variables"
-# Code visibility controlled by format settings in report.qmd
-
-# Create dummy dataset with multiple numeric variables
-np.random.seed(42)
-n = 200
-dummy_data = pd.DataFrame({
-    'Age': np.random.randint(20, 60, n),
-    'Experience': np.random.randint(0, 30, n),
-    'Performance': np.random.normal(0.85, 0.1, n).clip(0, 1),
-    'Salary': np.random.normal(60000, 20000, n)
-})
-
-# Add some correlations
-dummy_data['Salary'] = 40000 + dummy_data['Experience'] * 1000 + np.random.normal(0, 5000, n)
-dummy_data['Performance'] = 0.6 + dummy_data['Experience'] * 0.01 + np.random.normal(0, 0.1, n)
-dummy_data['Performance'] = dummy_data['Performance'].clip(0, 1)
-
-# Calculate correlation matrix
-corr_matrix = dummy_data.corr()
-
-# Create heatmap
-fig, ax = plt.subplots(figsize=(7, 6))
-sns.heatmap(corr_matrix, annot=True, cmap='coolwarm', center=0,
-            square=True, linewidths=1, cbar_kws={"shrink": 0.8},
-            fmt='.3f', ax=ax, vmin=-1, vmax=1)
-
-ax.set_title("Correlation Matrix of Numeric Variables", 
-             fontsize=14, fontweight='bold', pad=15)
-
-plt.tight_layout()
-plt.show()
-```
-
-## Scatter Plot
-
-```{python}
-#| label: fig-scatter-experience-performance
-#| fig-cap: "Scatter plot showing positive relationship between experience and performance"
-# Code visibility controlled by format settings in report.qmd
-
-fig, ax = plt.subplots(figsize=(8, 5))
-
-# Scatter plot with regression line
-sns.regplot(data=dummy_data, x='Experience', y='Performance',
-            ax=ax, scatter_kws={'alpha': 0.5, 's': 50, 'edgecolor': 'black'},
-            line_kws={'color': 'red', 'linewidth': 2})
-
-ax.set_title("Experience vs Performance", 
-             fontsize=14, fontweight='bold', pad=15)
-ax.set_xlabel("Years of Experience", fontsize=12)
-ax.set_ylabel("Performance Score", fontsize=12)
-ax.grid(True, alpha=0.3, linestyle='--')
-
-# Add correlation coefficient
-corr = dummy_data['Experience'].corr(dummy_data['Performance'])
-ax.text(0.05, 0.95, f'Correlation: {corr:.3f}', 
-        transform=ax.transAxes, fontsize=11,
-        verticalalignment='top',
-        bbox=dict(boxstyle='round', facecolor='wheat', alpha=0.5))
-
-plt.tight_layout()
-plt.show()
-```
-
-:::
-
-## Key Findings
-
-**Remember: Interpretation is more important than the plots themselves!** Each finding below not only states *what* we observe but also *why* it matters and *what* it means for our analysis.
-
-Summarize the main insights from your exploratory analysis. **Always reference your figures when discussing findings and provide thorough interpretation!**
-
-1. **Distribution patterns**: The performance scores shown in @fig-performance-dist follow an approximately normal distribution with a mean of `{python} f'{dummy_performance["performance"].mean():.2f}'` and standard deviation of `{python} f'{dummy_performance["performance"].std():.2f}'`. 
-   
-   **Interpretation**: This normal distribution suggests that most students perform around the average, with fewer students at the extremes (very high or very low scores). The relatively small standard deviation indicates consistent performance across the group. This pattern is typical in educational settings and suggests that the assessment was well-calibrated meaning not too easy (which would cause ceiling effects) nor too difficult (which would cause floor effects). The normality assumption also validates the use of parametric statistical tests for subsequent analyses.
-
-2. **Outliers and data quality**: The box plot (@fig-performance-box) reveals minimal outliers, with only a few observations falling below the lower whisker.
-   
-   **Interpretation**: The scarcity of outliers suggests good data quality and consistent measurement. The few low-performing outliers warrant further investigation - they could represent students who faced unusual circumstances or measurement errors. However, their small number means they are unlikely to significantly impact our overall conclusions. This finding gives us confidence in proceeding with the full dataset without extensive outlier removal.
-
-3. **Group differences**: @fig-performance-by-instructor demonstrates noticeable variation in performance across different instructors, with some instructors showing higher median scores than others. The ANOVA test (@tbl-anova-test) confirms these differences are `{python} 'statistically significant (p < 0.05)' if p_value < 0.05 else 'not statistically significant (p ≥ 0.05)'`.
-   
-   **Interpretation**: `{python} 'The significant differences across instructors raise important questions about teaching effectiveness, grading consistency, or student assignment to sections. This finding suggests that "instructor" should be included as a control variable in any regression models predicting performance.' if p_value < 0.05 else 'The lack of significant differences suggests that instructor assignment does not substantially impact performance, or that grading standards are well-harmonized across sections.'` It also indicates that comparing students across different sections requires careful consideration. From a policy perspective, this might warrant investigating whether certain teaching methods are more effective or whether grading standards need to be harmonized across sections.
-
-4. **Relationships**: The correlation matrix (@fig-correlation-matrix) reveals several interesting patterns:
-   - Strong positive correlation (r = `{python} f'{corr_matrix.loc["Experience", "Salary"]:.2f}'`) between Experience and Salary
-   - Moderate positive correlation (r = `{python} f'{corr_matrix.loc["Experience", "Performance"]:.2f}'`) between Experience and Performance
-   - Weak correlation (r = `{python} f'{corr_matrix.loc["Age", "Performance"]:.2f}'`) between Age and Performance
-   
-   **Interpretation**: The Experience-Salary correlation aligns with economic theory that experience is rewarded in labor markets. The Experience-Performance correlation suggests that experience contributes to better performance, though other factors clearly matter as well. Interestingly, Age shows minimal correlation with Performance, suggesting that chronological age alone doesn't predict success - what matters is relevant experience. These patterns will guide our variable selection for predictive modeling, favoring Experience over Age as a key predictor.
-
-5. **Experience-Performance relationship**: @fig-scatter-experience-performance clearly shows a positive linear relationship, with more experienced individuals tending to have higher performance scores. The correlation coefficient is `{python} f'{corr:.2f}'`.
-   
-   **Interpretation**: The linear relationship visible in the scatter plot confirms that experience has a consistent, positive effect on performance. However, the substantial scatter around the regression line indicates that experience alone doesn't determine performance - individual differences and other factors play important roles. This suggests that while experience is valuable, organizations shouldn't rely solely on it when making hiring or promotion decisions.
-
-::: {.callout-warning}
-## Common Mistakes in Interpretation
-
-**Observation (not interpretation):** "The histogram shows a normal distribution."  
-**Why it's insufficient:** This only describes what you see - it's an observation, not an interpretation. You need to explain what it *means* and *why it matters*.
-
-**Good interpretation (observation + story):** "The histogram shows a normal distribution (mean = 0.90, sd = 0.05), which indicates consistent performance across students. This pattern validates the use of parametric statistical tests in our subsequent analysis. The tight distribution suggests the assessment was well-calibrated, effectively distinguishing between ability levels without ceiling or floor effects that would compress scores."
-
-**Remember:** 
-
-- **Observation** = What you see in the data/plot
-- **Interpretation** = The story behind it - what it means, why it matters, what implications it has
-- **Always do both!** State the observation, then interpret its significance.
-:::
-
-::: {.callout-warning}
-## Common Mistake: Not Referencing Figures
-
-**Bad:** "The histogram shows a normal distribution."  
-**Good:** "As shown in @fig-performance-dist, the histogram reveals a normal distribution."
-
-**Why?**
-
-- Helps readers locate the relevant visualization
-- Creates professional, academic-style writing
-- Enables automatic figure numbering and links
-:::
-
-::: {.callout-tip}
-## From EDA to Analysis
-
-Use your EDA findings to:
-
-- **Refine research questions** based on observed patterns
-- **Select appropriate statistical methods** based on data distributions
-- **Identify variables** for inclusion in models
-- **Justify transformations** (e.g., log transform for skewed data)
-- **Set expectations** for what you might find in formal analysis
-:::
+@fig-dots, implies that for our loss model, sector alone is unlikely to predict loss size well. This is consistent with the conservative framing in our draft, and the benchmark against the sector median will probably be hard to beat.

@@ -1,226 +1,255 @@
 # Data
 
 ## Sources
-Describe the sources of your data, such as public datasets, API collections, or scraped data. 
 
-::: {.callout-important}
-## Data Source Documentation
+Incident records come from the VERIS Community Database (VCDB), a public database of reported breaches on GitHub (VERIS Community Database, n.d.). We downloaded a fixed version (commit 6f3ef62, 13 November 2026), because the repository is updated regularly and fixing the version keeps our counts reproducible. We use the 10,047 reviewed incidents in the `validated` folder and leave out the 342 unreviewed ones in `submitted`. Exchange rates are annual averages from the Swiss National Bank data portal (cube `devkua`, published 2 November 2026) (Swiss National Bank, n.d.). Verizon's data breach reports and HIPAA breach reports are planned as external benchmarks for the next stage.
 
-Always include the **URL** where the data can be accessed. This is essential for reproducibility and evaluation. For example "Data source: [Kaggle Insurance Dataset](https://www.kaggle.com/datasets/example)"". Also mention when the data was accessed.
-:::
+## Preprocessing
 
-## Description
-Summarize the main features of the dataset, including the types of variables, their formats, and any relevant metadata.
+Each incident is a unique JSON file. Upon inspection, we only kept the fields we deem necessary: incident ID, year, NAICS industry code, loss amount, and loss currency. From the NAICS code we derived the two-digit sector and gave it a readable name, merging codes that belong to one sector (e.g. Retail for codes 44 and 45). We then created a disclosure flag, which is true when a record has a loss amount (impact.overall_amount). Finally, we converted all losses to Swiss francs (CHF) using the Swiss National Bank (SNB)'s average exchange rate of each incident year.
 
-::: {.callout-note}
-## Dataset Overview Template
+Once all these procedures were executed, we found that 324 of the 10,047 records (3.2%) report a loss, and that out of 324, 322 loss amounts are usable, with a median of approximately CHF 244,000.
 
-Provide a clear summary:
+## Challenges
 
-- **Number of observations**: X rows
-- **Number of variables**: Y columns
-- **Time period**: Start date to end date
-- **Geographic coverage**: Region/Country
-- **Key variables**: List the most important variables for your analysis
-:::
+**Mixed and missing currencies.** Losses are recorded in several currencies. To make them comparable and homogeneous, we converted them with the SNB rates. The SNB files did not contain rates for Indian rupees (INR) , hence we opted to exclude it for now.
 
-## Loading Data
+Also, 101 of the 322 usable amounts have missing currencies. To address this dilemma, we simply assumed they are in US dollars and kept a flag, so we could check the effect. The median is CHF 243,996 with these amounts and CHF 231,742 without them, a difference of about 5%, so the assumption on missing currencies matters little.
 
-::: {.callout-tip}
-## Loading Data Best Practices
+**Disclosure falls over time.** Almost no losses are recorded for incidents from 2021 onward, which may reflect losses not yet recorded and not true non-disclosure. Hence we include year in our disclosure model and check that the conclusions hold when incidents from 2021 onward are excluded.
 
-1. **Use relative paths** via `project_root` for reproducibility
-2. **Check data types** after loading
-3. **Inspect the first few rows** to verify correct loading
-4. **Document any loading parameters** (e.g., encoding, delimiter)
+**A wide raw format.** The CSV of VCDB has 2,683 columns, mostly one-hot indicators. Reading the nested JSON files directly let us take only the necessary variables, which keeps our analysis transparent. Additional variables (breach type, error type, data compromise) will be added in the next phase.
 
-**Important**: Do not change the data loading approach shown below. The template uses `project_root` from the setup chunk to ensure your code works regardless of where the report is run from.
-:::
+**Few loss amounts.** The problem central to our project is thhat only 3.2% of records report a loss. Hence, any model of loss sizes depends on such a small sample, and the results apply to disclosed breaches only. For this reason we are motivated to conduct a missing-data analysis.
+
+**One extreme value.** A single record (Yahoo, 2016) reports a loss of 1 trillion USD. The notes extracted from VCDB remarked that Verizon reportedly asked for a discount of about 1 billion USD, so we suspect the amount is a data-entry error. We flagged and excluded it from the loss-size analysis, but left it uncorrected, because we cannot be sure of the intended value. We still count it as a disclosure. Excluding it from analysis, the mean of the disclosed amounts falls from about 3.1 billion to 15.6 million, while the median stays at 250,000 (in the original currencies). The largest remaining amount, a \$940 million penalty in a trade-secret case, matches its source and was kept. Because losses stay heavily right-skewed, we use medians and log scales throughout our analysis.
+
+## Syntax
+
+Below are the main algorithm used for the preprocessing and cleaning.
+
+2.1. This code chunk downloads the VCDB repository at a fixed commit (skipped if it's already on disk), so everyone works with the same data. All the necessary libraries are also imported.
 
 ```{python}
-#| label: load-data
-# Code visibility controlled by format settings in report.qmd
-#| output: true
-
-"""Example of loading data using pandas with proper path handling."""
-
-import pandas as pd
-from IPython.display import display
-from quarto_runtime import project_root
-
-# Define the path to raw data using project_root
-# This ensures the code works regardless of where it's run from
-raw_data_path = project_root / "data" / "raw" / "data_raw.csv"
-
-# Load the data
-data = pd.read_csv(raw_data_path, skipinitialspace=True)
-
-# Basic data inspection
-print(f"Dataset shape: {data.shape[0]} rows × {data.shape[1]} columns")
-print(f"\nColumn names: {list(data.columns)}")
-print(f"\nData types:\n{data.dtypes}")
-
-# Display first few rows
-print("\nFirst 5 rows:")
-display(data.head())
-```
-
-::: {.callout-tip}
-## Alternative Data Sources
-
-Depending on your project, you might load data from:
-
-- **CSV files**: `pd.read_csv(filepath)`
-- **Excel files**: `pd.read_excel(filepath, sheet_name='Sheet1')`
-- **JSON files**: `pd.read_json(filepath)`
-- **APIs**: Using `requests` library + `pd.DataFrame(data)`
-- **Databases**: Using `pd.read_sql(query, connection)`
-- **Web scraping**: Using `beautifulsoup4` or `scrapy`
-
-Always document your data acquisition process!
-:::
-
-## Wrangling
-
-### General Transformations
-Document the data preprocessing steps taken, including cleaning, transformation, and any merging of datasets.
-
-::: {.callout-caution}
-## Document Your Transformations
-
-Every transformation should be:
-
-1. **Justified**: Explain why it's needed
-2. **Documented**: Clear code comments
-3. **Reproducible**: Can be run from scratch
-4. **Validated**: Check the results make sense
-:::
-
-### Spotting Mistakes and Missing Data
-Discuss any identified mistakes or issues with missing data and describe your approach to handling them.
-
-::: {.callout-warning}
-## Missing Data Strategies
-
-Different approaches for different situations:
-
-- **Deletion**: Remove rows/columns with missing values (when few missing)
-- **Imputation**: Fill with mean, median, mode, or advanced methods
-- **Flagging**: Create indicator variables for missingness
-- **Model-based**: Use algorithms that handle missing values
-
-**Document your choice** and justify why it's appropriate for your data!
-:::
-
-### Listing Anomalies and Outliers
-Identify any anomalies or outliers discovered, along with your approach to assessing their impact.
-
-::: {.callout-tip}
-## Outlier Detection Methods
-
-- **Visual inspection**: Box plots, scatter plots
-- **Statistical methods**: Z-scores, IQR method
-- **Domain knowledge**: What values are impossible or implausible?
-
-Remember: Not all outliers should be removed! They might be:
-
-- **Errors**: Data entry mistakes (should be corrected/removed)
-- **Valid extremes**: Real but unusual observations (should be kept)
-- **Key insights**: The most interesting part of your data!
-:::
-
-```{python}
-#| label: data-cleaning
-# Code visibility controlled by format settings in report.qmd
-#| output: true
-
-"""Example of data cleaning with pandas - proper transformations."""
-
-import pandas as pd
+#| label: download-data
+import os, io, json, glob, urllib.request, zipfile
 import numpy as np
-from IPython.display import display
-from quarto_runtime import project_root
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+import statsmodels.formula.api as smf
+from scipy.stats import chi2_contingency, kruskal
+from statsmodels.stats.proportion import proportion_confint 
 
-# Load raw data using the same approach as above
-raw_data = project_root / "data" / "raw" / "data_raw.csv"
-data = pd.read_csv(raw_data, skipinitialspace=True)
+#VCDB data: https://github.com/vz-risk/VCDB
+#commit 6f3ef62, downloaded 13 November 2026
 
-# Clean column names (lowercase, remove spaces)
-data.columns = data.columns.str.strip().str.lower()
+commit="6f3ef6245b412320ab78dd081b5394032b794cc5"
+folder=f"../data/raw/VCDB-{commit}"
 
-# Check for missing values
-print("Missing values per column:")
-print(data.isnull().sum())
-
-# Data cleaning pipeline
-data_clean = (
-    data
-    # Remove rows with critical missing values
-    .dropna(subset=["behavior", "performance"])
-    # Convert categorical variables
-    .assign(
-        behavior=lambda df: df["behavior"].astype("category"),
-        instructor=lambda df: df["instructor"].astype("category"),
-    )
-    # Ensure numeric columns are proper type
-    .assign(
-        performance=lambda df: pd.to_numeric(df["performance"], errors='coerce')
-    )
-)
-
-print(f"\nOriginal data shape: {data.shape}")
-print(f"Cleaned data shape: {data_clean.shape}")
-print(f"Rows removed: {data.shape[0] - data_clean.shape[0]}")
-
-# Display cleaned data summary
-print("\nCleaned data summary:")
-display(data_clean.describe(include='all'))
-
-# Save cleaned data for later use (using project_root path)
-processed_path = project_root / "data" / "processed" / "data_processed.csv"
-data_clean.to_csv(processed_path, index=False)
+os.makedirs("../data/raw", exist_ok=True)
+if not os.path.exists(folder):
+    url=f"https://github.com/vz-risk/VCDB/archive/{commit}.zip"
+    data=urllib.request.urlopen(url).read()
+    zipfile.ZipFile(io.BytesIO(data)).extractall("../data/raw")
 ```
 
-After cleaning, our dataset contains **`{python} data_clean.shape[0]` observations** across **`{python} data_clean.shape[1]` variables**. We removed **`{python} data.shape[0] - data_clean.shape[0]` rows** due to missing values in critical variables.
+2.2. The code counts the JSON files in each folder. 10,047 reviewed incidents in validated and 342 unreviewed ones in submitted.
 
-::: {.callout-tip}
-## Inline Code for Dynamic Results
+```{python}
+for root, dirs, fs in os.walk(folder):
+    n=sum(f.endswith(".json") for f in fs)
+    if n:print(root, n)
+```
 
-Notice the inline code in the paragraph above uses Python expressions wrapped in backticks with `{python}` prefix to insert computed values directly into your text. This ensures your narrative automatically updates when data changes.
+2.3. This code chunk inspects one file, opens a single incident to find where the year, industry code and loss amount are stored.
 
-**Working examples in this document:**
+```{python}
+#list the incident files. We use only "validated" (reviewed incidents), not "submitted" (unreviewed)
+import json, glob
 
-- The mean performance score is `{python} f'{data_clean["performance"].mean():.3f}'`
-- We analyzed data from `{python} data_clean['instructor'].nunique()` different instructors
+files=glob.glob(f"{folder}/data/json/validated/*.json")
+with open(files[0]) as f:
+    inc=json.load(f)
 
-**To use inline code:** Write your Python expression between backticks with the {python} prefix, like this (without the backslashes): `\{python\} your_expression_here`
+print(inc.keys())
+print(inc.get("impact"))
+print(inc.get("victim", {}).get("industry"))
+print(inc.get("timeline", {}).get("incident"))
+```
 
-This is better than hard-coding numbers, which can become outdated if you update your data!
-:::
+2.4. This code chunk reads all 10,047 incident files and builds one table with a row per incident. It keeps only the incident ID, year, NAICS industry code, loss amount and currency, then derives the 2-digit sector and a disclosure flag, which is true when a loss amount is reported. It prints the table size (10,047 rows), the number of disclosed incidents (324) and a count of the currencies, mostly USD, GBP and EUR, with a few others and many blanks.
 
-::: {.callout-important}
-## Don't Forget to Interpret!
+```{python}
+#read every incident JSON and keep only the fields we need
+#year, NAICS industry code, loss amount, currency
+#derive the 2-digit sector and a flag for "loss amount disclosed"
 
-After showing your data cleaning code, **explain your decisions**:
+import json
+import pandas as pd
 
-- **Why** did you remove certain rows or handle missing values this way?
-- **What** impact do these choices have on your analysis?
-- **How** do your cleaning decisions align with your research questions?
+rows=[]
+for p in files:
+    with open(p) as f:
+        inc=json.load(f)
+    imp=inc.get("impact", {})
+    rows.append({
+        "incident_id": inc.get("incident_id"),
+        "year": inc.get("timeline", {}).get("incident", {}).get("year"),
+        "naics": inc.get("victim", {}).get("industry"),
+        "amount": imp.get("overall_amount"),
+        "currency": imp.get("iso_currency_code"),
+    })
 
-Example: "We removed rows with missing performance scores (N=15, 7.5% of data) because these are our primary outcome variable and cannot be reliably imputed. This minimal data loss is acceptable and preserves the integrity of our performance analysis."
-:::
+df=pd.DataFrame(rows)
+df["sector"]=df["naics"].astype(str).str[:2]
+df["disclosed"]=df["amount"].notna()
 
-::: {.callout-note}
-## Data Cleaning Checklist
+print(df.shape)
+print(df["disclosed"].sum())
+print(df["currency"].value_counts(dropna=False))
+```
 
-Before moving to analysis, verify:
+2.5. Below is the statiscal summary of the loss amounts. It describes the 324 disclosed amounts in their original currencies and lists the five largest to detect outliers.
 
-- ✓ All column names are clean and consistent
-- ✓ Data types are appropriate for each variable
-- ✓ Missing values are identified and handled
-- ✓ Outliers are investigated and documented
-- ✓ Categorical variables are properly encoded
-- ✓ Duplicate rows are checked and removed if needed
-- ✓ Date/time variables are in proper format
-- ✓ Cleaned data is saved for reproducibility
-:::
+```{python}
+#summarize the disclosed loss amounts (original currency) and look at the largest values to check for outliers
+
+d=df[df["disclosed"]]
+print(d["amount"].describe())
+print(d.sort_values("amount", ascending=False).head(5)[["incident_id", "year", "amount", "currency"]])
+```
+
+2.6. This code reads the largest records and prints the notes of the two largest amounts. This is to evaluate whether they are real or data-entry errors.
+
+```{python}
+#check summary of the largest loss records to judge whether the amounts are real or data-entry errors
+
+top=d.sort_values("amount", ascending=False).head(2)["incident_id"]
+for p in files:
+    with open(p) as f:
+        inc= json.load(f)
+    if inc["incident_id"] in set(top):
+        print(inc["incident_id"], inc.get("summary"))
+        print(inc.get("impact"))
+        print("---")
+```
+
+2.7. This code flags Yahoo record as an outlier.
+
+```{python}
+#flagging yahoo record: 1 trillion amount contradicts its own notes which is only 1 billion USD
+#we treat it as a data-entry error and exclude it from the main analysis
+
+#As expected, mean dropped from about 3.1 billion to 15.6 million.
+#Median stayed at 250 thousand.
+#mean is still far above the median, so distribution is  highly right-skewed
+
+#to address right-skewness we will use a log scale
+
+yahoo_id="6390A0A5-5990-4F69-B5A4-712D253E7743"
+df["outlier_error"] = df["incident_id"] == yahoo_id
+
+d= df[df["disclosed"] & ~df["outlier_error"]]
+print(d["amount"].describe())
+```
+
+2.8. This code maps the 2-digit NAICS sector codes to readable names, merging codes that belong to one sector (e.g. Retail for codes 44 and 45). It also flags the Yahoo record as an outlier.
+
+```{python}
+#show sector names in words instead of numbers, so easier to inspect
+#NAICS 2-digit sector codes
+#names (the sectors 31-33, 44-45, 48-49 are single sectors split over several codes)
+#"00"=industry unknown
+
+naics_names = {
+    "11": "Agriculture", "21": "Mining & oil/gas", "22": "Utilities",
+    "23": "Construction", "31": "Manufacturing", "32": "Manufacturing",
+    "33": "Manufacturing", "42": "Wholesale", "44": "Retail", "45": "Retail",
+    "48": "Transportation", "49": "Transportation", "51": "Information",
+    "52": "Finance & insurance", "53": "Real estate", "54": "Professional services",
+    "55": "Management of companies", "56": "Admin & waste services",
+    "61": "Education", "62": "Health care", "71": "Arts & entertainment",
+    "72": "Accommodation & food", "81": "Other services",
+    "92": "Public administration", "00": "Unknown",
+}
+df["sector_name"] = df["sector"].map(naics_names).fillna(df["sector"])
+```
+
+2.9. These two code chunks convert each loss to Swiss francs using the SNB annual average exchange rate of the incident year. The SNB publishes rates as CHF per 1 or 100 units, so they are first scaled to CHF per unit. Blank currencies are assumed to be US dollars and flagged. All 324 disclosed amounts are checked, and only the INR record has no rate, so only 323 are successfully converted.
+
+```{python}
+#CURRENCY CONVERSION from the Swiss National Bank site (SNB) using annual average exchange rates
+#source: https://data.snb.ch/en/topics/ziredev/cube/devkua
+#published 2 November 2026
+#rates in the file are CHF per N units of currency (N = 1 or 100)
+#show the first 10 raw lines of the SNB file to check its layout
+with open("../data/processed/snb-data-devkua-en-all-20261102_1430.csv", encoding="utf-8") as f:
+    for _ in range(10):
+        print(f.readline().rstrip())
+```
+
+```{python}
+#all currencies present except Indian rupees (INR)
+#Note that the 323 still includes the Yahoo record, which we excluded from loss-size analysis
+#Hence, usable count should be 322 instead of 323
+
+
+snb=pd.read_csv("../data/processed/snb-data-devkua-en-all-20261102_1430.csv",
+                  sep=";", skiprows=3, encoding="utf-8-sig")
+snb["currency"] = snb["D1"].str[:3]
+snb["unit"] = snb["D1"].str[3:].astype(int)
+snb["chf_per_unit"] = snb["Value"] / snb["unit"]
+snb= snb.dropna(subset=["chf_per_unit"]).rename(columns={"Date": "year"})
+snb= snb[["year", "currency", "chf_per_unit"]]
+
+#blank currency is assumed to be USD (kept as a flag so the effect can be checked)
+df["currency_assumed"] = df["amount"].notna() & df["currency"].isna()
+df["currency_filled"] = df["currency"].fillna("USD")
+
+df["year"] = df["year"].astype("Int64")
+df= df.drop(columns=["chf_per_unit"], errors="ignore")
+df= df.merge(snb, left_on=["year", "currency_filled"],
+              right_on=["year", "currency"], how="left",
+              suffixes=("", "_snb")).drop(columns="currency_snb")
+df["amount_chf"] = df["amount"] * df["chf_per_unit"]
+
+#check: which disclosed losses could not be converted and why
+lost = df[df["disclosed"] & df["amount_chf"].isna()]
+print("disclosed:", df["disclosed"].sum(), "| converted:", df["amount_chf"].notna().sum())
+print(lost[["incident_id", "year", "amount", "currency_filled"]])
+```
+
+2.10. This shows usable losses. It defines the 322 valid or usable amounts (converted, without the Yahoo outlier) and checks the effect of assuming USD for blank currencies (CHF 243,996 vs. CHF 231,742).
+
+```{python}
+# Summary of disclosed losses in CHF
+#usable count converted to CHF, and not the Yahoo record outlier
+
+#Note: also check the effect of assuming blank currencies are USD.
+#If the two medians are close, the USD assumption doesn’t matter much.
+
+#Gap of about 5%. So the blank-currency assumption matters little.
+# 101of 322 amounts (about 31%) had no currency, were assumed USD, and excluding them changes the median by only about 5%.
+
+#Numbers to update in our draft:
+
+#usable losses: 322 (initially 326 probably from a different file date/earlier version, 324 for Nov.13).
+#median in CHF: about CHF 244000 (before about 294000).
+#excluded: 1 Yahoo outlier (likely data-entry error), 1 INR record (no SNB rate).
+
+df["usable"]= df["amount_chf"].notna() & ~df["outlier_error"]
+u= df[df["usable"]]
+
+print("usable losses:", len(u))
+print("median CHF, all usable:      ", round(u["amount_chf"].median()))
+print("median CHF, excl. assumed USD:", round(u[~u["currency_assumed"]]["amount_chf"].median()))
+print("records with assumed USD:", u["currency_assumed"].sum())
+```
+
+2.11. Finally, this code is used to save the cleaned table, one row per incident, in a CSV file that serves as main reference of our statistical analysis.
+
+```{python}
+#save cleaned data (one row per incident) to be committed in our git
+df.to_csv("../data/processed/vcdb_clean.csv", index=False)
+```

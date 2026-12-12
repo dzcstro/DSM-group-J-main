@@ -1,77 +1,122 @@
-# Methods *(optional, only if you have models)*
+## Analysis
 
-::: {.callout-note}
-## When to Include This Section
+In order to address our two principal research questions, we use three statistical methods we deem appropriate, based on the heavy-tailed distribution of our loss amounts, and the binary nature (yes/no) data type of the disclosure variable.
 
+## Is disclosure related to sector?
 
-
-- Apply statistical models (linear regression, logistic regression, etc.)
-- Perform hypothesis testing
-- Use macine learning algorithms
-- Conduct advanced statistical analyses
-
-If your project is primarily exploratory (descriptive statistics and visualizations only), you can skip this section or keep it minimal.
-:::
-
-Outline the statistical methods or models selected, along with the rationale for their selection.
-
-**Important**: Don't just show model output, **explain your choices**:
-
-- **Why** did you choose this particular method?
-- **What** assumptions does it make, and do your data meet them?
-- **How** does this method help answer your research questions?
+A chi-square test of independence compares the observed counts of disclosing and non-disclosing records with the counts we would expect if sector made no difference.
 
 ```{python}
-#| label: initial-analysis
+#test independence
+#Is disclosure related to sector?
+#Chi-square test
+#use the top 10 sectors by record count (the same as in the above plot)
 
-from sklearn.linear_model import LinearRegression
-import numpy as np
-import pandas as pd
+from scipy.stats import chi2_contingency
 
-model = LinearRegression()
+top=df["sector_name"].value_counts().head(10).index
+sub=df[df["sector_name"].isin(top)]
+table=pd.crosstab(sub["sector_name"], sub["disclosed"])
+chi2, p, dof, expected=chi2_contingency(table)
 
-# Prepare the data (using dummy variables for categorical instructor variable)
-X = np.array(pd.get_dummies(data_clean[["instructor"]], drop_first=True))
-y = np.array(data_clean["performance"])
-
-# Fit the model
-model.fit(X, y)
-
-print("=== Linear Regression Results ===")
-print(f"Coefficients: {model.coef_}")
-print(f"Intercept: {model.intercept_:.4f}")
-print(f"R-squared: {model.score(X, y):.4f}")
+print(table)
+print(f"chi2={chi2:.1f}, df={dof}, p={p:.2e}")
+print("smallest expected count:", expected.min().round(1))
 ```
 
-::: {.callout-important}
-## Interpretation is Essential!
+Based on the results, the test shows that disclosure differs significantly across the ten largest sectors. The smallest expected count is 6.4, which is above the usual minimum of 5, so the test is valid.
 
-After showing model results, you **must interpret them**:
+The differences between sectors are very unlikely to be random. It doesn't say which sectors differ, so we constructed the confidence interval plot (Finance and Retail high, Education, Public administration and Health care low).
 
-**Example interpretation:**
+This also ignores year. Records and disclosure rates both change a lot over time, so the sector gap could partly be an effect of year. Hence, to check the variables sector and year, we employed logistics regression.
 
-"The Poisson regression model identifies three significant predictors of insurance claim frequency. Vehicle age shows a positive coefficient (β = 0.08, p < 0.01), indicating that each additional year of vehicle age increases expected claims by approximately 8%. Driver age has a negative coefficient (β = -0.02, p < 0.001), meaning older drivers file fewer claims. The urban location dummy variable (β = 0.15, p < 0.05) suggests urban drivers have 15% higher claim rates than rural drivers.
+```{python}
+#Does sector still matter after accounting for year?
+#logistics regression
+#records with missing year are dropped.
+#Reference sector: health care
 
-However, the model's pseudo-R² of 0.22 indicates that these predictors explain only 22% of claim variation. Unobserved factors like driving behavior, road conditions, and individual risk tolerance likely account for the remaining variation. This suggests that while demographic variables are useful for pricing, insurers should not rely solely on them for risk assessment."
 
-**Remember**: Model output without interpretation demonstrates technical skills but not understanding!
-:::
+#interpretation
+#Finance records have about 2.7 times the odds of disclosing a loss compared with Health care records from the same year.
+#Year: the coefficient is −0.095, so the odds of disclosure fall by about 9% per year (odds ratio 0.91, p < 0.001).
+#A strong trend, but it may partly reflect recent incidents whose losses haven’t been recorded yet.
 
-# Findings and Discussion
+#Pseudo R-squared is only 0.039 which is low, but expected when only about 3% of records are positive.
+#It means sector and year explain little of who discloses, so we cannot say the model predicts disclosure well.
 
-Provide your results or observations from applying statistical methods, then **discuss them thoroughly** in the context of your research questions and project goals.
+#Education and Public administration look lower in the plot, but they are not significant.
+#Differences from Health care are small and uncertain.
 
-::: {.callout-tip}
-## Structure Your Discussion
+#We ignore the intercept, since it’s the log-odds at year 0.
+#Year is treated as a straight line.
 
-A good discussion:
+#summary: after controlling for incident year, Finance & insurance (odds ratio = 2.7) and Retail (odds ratio = 2.3) remain significantly more likely to disclose a loss than Health care, while disclosure declines by about 9% per year.
 
-1. **States the finding** clearly (reference tables/figures)
-2. **Interprets the result** (what does it mean?)
-3. **Connects to research questions** (how does it answer your questions?)
-4. **Relates to domain knowledge** (does it align with theory or prior research?)
-5. **Acknowledges limitations** (what are the caveats?)
-6. **Suggests implications** (what should we do with this information?)
+import statsmodels.formula.api as smf
 
-**Example**: "Our regression analysis shows that experience significantly predicts performance (β = 0.01, p < 0.001), supporting our hypothesis that skill develops over time. This aligns with learning curve theory in organizational psychology and suggests that training programs should emphasize sustained practice. However, the wide confidence interval (95% CI: [0.005, 0.015]) indicates substantial individual variation, meaning experience alone cannot guarantee high performance."
-:::
+m=df[df["sector_name"].isin(top)].dropna(subset=["year"]).copy()
+m["disclosed"] = m["disclosed"].astype(int)
+model=smf.logit(
+    "disclosed ~ C(sector_name, Treatment('Health care')) + year", data=m
+).fit()
+print(model.summary())
+```
+
+```{python}
+#odds-ratio table
+#odds ratios (exp of coefficients) with 95% confidence intervals.
+
+import numpy as np
+
+ci= model.conf_int()
+out= pd.DataFrame({
+    "odds_ratio": np.exp(model.params),
+    "ci_low": np.exp(ci[0]),
+    "ci_high": np.exp(ci[1]),
+    "p": model.pvalues,
+}).round(3)
+out.index= out.index.str.replace(r"C\(sector_name, Treatment\('Health care'\)\)\[T\.|\]", "", regex=True)
+print(out.drop("Intercept"))
+```
+
+```{python}
+#sensitivity check-rerun the logistic regression without 2021+ incidents
+#almost all of them have no recorded loss
+
+m2= m[m["year"] <= 2020]
+model2= smf.logit(
+    "disclosed ~ C(sector_name, Treatment('Health care')) + year", data=m2
+).fit()
+ci2= model2.conf_int()
+out2= pd.DataFrame({
+    "odds_ratio": np.exp(model2.params),
+    "ci_low": np.exp(ci2[0]),
+    "ci_high": np.exp(ci2[1]),
+    "p": model2.pvalues,
+}).round(3)
+out2.index = out2.index.str.replace(r"C\(sector_name, Treatment\('Health care'\)\)\[T\.|\]", "", regex=True)
+print(out2.drop("Intercept"))
+```
+
+The results are mostly stable, with one change.
+
+Finance & insurance (odds ratio 2.9) and Retail (odds ratio 2.3) are almost unchanged, so they're more likely to disclose than Health care.
+
+Education moved from 0.66 to 1.01. Its low rate most likely came from its many 2021+ records, where nobody has a loss recorded. Without them, it looks like Health care.
+
+Year is weaker, from 9% to about 6% fewer odds per year (odds ratio 0.94), but still significant. The decline is notable before 2021 too, though smaller.
+
+```{python}
+#we now want to address: Do the medians differ more than chance?
+# We employ Kruskal-Wallis, for comparing groups without assuming normal data
+
+from scipy.stats import kruskal
+
+groups=[u.loc[u["sector_name"] == s, "amount_chf"] for s in keep]
+stat,p=kruskal(*groups)
+print(f"H={stat:.1f}, df={len(groups) - 1}, p={p:.3f}")
+print(u[u["sector_name"].isin(keep)].groupby("sector_name")["amount_chf"].median().round())
+```
+
+summary: A Kruskal-Wallis test shows weak evidence that loss amounts differ across the five sectors with at least 15 amounts (H=9.9, df= 4, p=0.042). Medians range from CHF 109,000 (Public administration) to CHF 612,000 (Finance & insurance), but the spread within each sector is much larger than the gaps between them.
