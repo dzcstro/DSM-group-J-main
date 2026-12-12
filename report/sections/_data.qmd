@@ -2,7 +2,8 @@
 
 ## Sources
 
-Incident records come from the VERIS Community Database (VCDB), a public database of reported breaches on GitHub (VERIS Community Database, n.d.). We downloaded a fixed version (commit 6f3ef62, 13 November 2026), because the repository is updated regularly and fixing the version keeps our counts reproducible. We use the 10,047 reviewed incidents in the `validated` folder and leave out the 342 unreviewed ones in `submitted`. Exchange rates are annual averages from the Swiss National Bank data portal (cube `devkua`, published 2 November 2026) (Swiss National Bank, n.d.). Verizon's data breach reports and HIPAA breach reports are planned as external benchmarks for the next stage.
+
+Incident records come from the VERIS Community Database (VCDB), a public database of reported breaches on GitHub (VERIS Community Database, n.d.). We downloaded a fixed version (commit 6f3ef62, 13 November 2026), because the repository is updated regularly and fixing the version keeps our counts reproducible. We use the 10,047 reviewed incidents in the `validated` folder and leave out the 342 unreviewed ones in `submitted`. Exchange rates are annual averages from the Swiss National Bank data portal (cube `devkua`, published 2 November 2026) (Swiss National Bank, n.d()). Verizon's data breach reports and HIPAA breach reports are planned as external benchmarks for the next stage.
 
 ## Preprocessing
 

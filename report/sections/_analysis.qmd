@@ -1,6 +1,10 @@
-## Analysis
+## Methods
 
-In order to address our two principal research questions, we use three statistical methods we deem appropriate, based on the heavy-tailed distribution of our loss amounts, and the binary nature (yes/no) data type of the disclosure variable.
+To address the first two research questions, we use three statistical methods, chosen for the binary nature of the disclosure variable and the heavy-tailed loss amounts:
+    1.Chi-square test of independence (RQ1): is disclosure associated with sector?
+    2.Logistic regression (RQ1): does the sector effect remain once incident year is held constant?
+    3.Kruskal-Wallis test (RQ2): do loss amounts differ across sectors?
+All tests use a 5% significance level. RQ3 is addressed in the next phase with the Monte Carlo study.
 
 ## Is disclosure related to sector?
 

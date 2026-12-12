@@ -51,13 +51,13 @@ The main objective of our project is to investigate which breaches disclose a mo
 
 Our research aims to address the following:
 
-**1. Who discloses a loss amount?**
+**R1. Which breaches reports disclose a loss amount?**
 
 If disclosure were random, the 324 reported losses would be a small but fair sample. If it depends on sector or period, the reported losses overrepresent some kinds of breaches, and any estimate built on them inherits such imbalance.
 
 VCDB records each incident's industry (NAICS sector) and year, so we can compare disclosure rates across sectors over time. We test whether sector differences remain after accounting for year, because both record counts and disclosure rates change strongly over time.
 
-**2. Do loss sizes significantly vary across sectors?**
+**R2. Do loss sizes significantly vary across sectors?**
 
 Sector is one of the first plausible predictor variables one would use to estimate the loss of a breach. If losses differ systematically by sector, then it is a useful predictor, and the sector mix of the disclosed sample also affects the overall estimate. If they differ little, sector alone predicts loss size poorly, and other characteristics of the incident would be needed.
 
@@ -65,7 +65,7 @@ For disclosed losses, converted to Swiss francs with the exchange rate of each i
 
 **3. How far can we trust the typical-loss estimate?**
 
-This is the practical question for anyone who needs to budget for or insure against breach losses, because the only losses we can empiricallyexplore are the ones companies or institutions chose to disclose. Whether the disclosed median is a good estimate depends on how losses go missing: completely at random (MCAR), depending on an observed characteristic such as sector (MAR), or depending on the loss itself (MNAR). The data cannot reveal which applies, because hidden losses are unobserved.
+This is the practical question for anyone who needs to budget for or insure against breach losses, because the only losses we can empirically explore are the ones companies or institutions chose to disclose. Whether the disclosed median is a good estimate depends on how losses go missing: completely at random (MCAR), depending on an observed characteristic such as sector (MAR), or depending on the loss itself (MNAR). The data cannot reveal which applies, because hidden losses are unobserved.
 
 We will build a simulated population in which every loss is known, hide most of them under each mechanism, and compare the median of the disclosed losses with the true median, with and without reweighting by sector. This will show when disclosed losses can be trusted and when they cannot.
 
