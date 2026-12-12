@@ -2416,7 +2416,10 @@ window.Quarto = {
   </ul></li>
   <li><a href="#conclusion" id="toc-conclusion" class="nav-link" data-scroll-target="#conclusion"><span class="header-section-number">7</span> Conclusion</a>
   <ul class="collapse">
-  <li><a href="#progress-report" id="toc-progress-report" class="nav-link" data-scroll-target="#progress-report"><span class="header-section-number">7.1</span> Progress report</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">7.1</span> Summary</a></li>
+  <li><a href="#what-the-monte-carlo-simulation-tells-us" id="toc-what-the-monte-carlo-simulation-tells-us" class="nav-link" data-scroll-target="#what-the-monte-carlo-simulation-tells-us"><span class="header-section-number">7.2</span> What the Monte Carlo simulation tells us</a></li>
+  <li><a href="#limitations" id="toc-limitations" class="nav-link" data-scroll-target="#limitations"><span class="header-section-number">7.3</span> Limitations</a></li>
+  <li><a href="#future-work" id="toc-future-work" class="nav-link" data-scroll-target="#future-work"><span class="header-section-number">7.4</span> Future Work</a></li>
   </ul></li>
   </ul>
 <div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="report.pdf"><i class="bi bi-file-pdf"></i>PDF</a></li><li><a href="report.docx"><i class="bi bi-file-word"></i>MS Word</a></li></ul></div></nav>
@@ -2536,7 +2539,7 @@ window.Quarto = {
 </details>
 </div>
 <p>2.2. The code counts the JSON files in each folder. 10,047 reviewed incidents in validated and 342 unreviewed ones in submitted.</p>
-<div id="a0f493e2" class="cell" data-execution_count="2">
+<div id="ab846f9a" class="cell" data-execution_count="2">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> root, dirs, fs <span class="kw">in</span> os.walk(folder):</span>
@@ -2550,7 +2553,7 @@ window.Quarto = {
 </div>
 </div>
 <p>2.3. This code chunk inspects one file, opens a single incident to find where the year, industry code and loss amount are stored.</p>
-<div id="e484665a" class="cell" data-execution_count="3">
+<div id="19fe729c" class="cell" data-execution_count="3">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co">#list the incident files. We use only &quot;validated&quot; (reviewed incidents), not &quot;submitted&quot; (unreviewed)</span></span>
@@ -2573,7 +2576,7 @@ window.Quarto = {
 </div>
 </div>
 <p>2.4. This code chunk reads all 10,047 incident files and builds one table with a row per incident. It keeps only the incident ID, year, NAICS industry code, loss amount and currency, then derives the 2-digit sector and a disclosure flag, which is true when a loss amount is reported. It prints the table size (10,047 rows), the number of disclosed incidents (324) and a count of the currencies, mostly USD, GBP and EUR, with a few others and many blanks.</p>
-<div id="43e6f0c5" class="cell" data-execution_count="4">
+<div id="f1fca453" class="cell" data-execution_count="4">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co">#read every incident JSON and keep only the fields we need</span></span>
@@ -2624,7 +2627,7 @@ Name: count, dtype: int64</code></pre>
 </div>
 </div>
 <p>2.5. Below is the statiscal summary of the loss amounts. It describes the 324 disclosed amounts in their original currencies and lists the five largest to detect outliers.</p>
-<div id="4dd626e7" class="cell" data-execution_count="5">
+<div id="da1eee48" class="cell" data-execution_count="5">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co">#summarize the disclosed loss amounts (original currency) and look at the largest values to check for outliers</span></span>
@@ -2652,7 +2655,7 @@ Name: amount, dtype: float64
 </div>
 </div>
 <p>2.6. This code reads the largest records and prints the notes of the two largest amounts. This is to evaluate whether they are real or data-entry errors.</p>
-<div id="4fc9a28b" class="cell" data-execution_count="6">
+<div id="b8ef0c76" class="cell" data-execution_count="6">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co">#check summary of the largest loss records to judge whether the amounts are real or data-entry errors</span></span>
@@ -2676,7 +2679,7 @@ Name: amount, dtype: float64
 </div>
 </div>
 <p>2.7. This code flags Yahoo record as an outlier.</p>
-<div id="2b78be62" class="cell" data-execution_count="7">
+<div id="0e150d00" class="cell" data-execution_count="7">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co">#flagging yahoo record: 1 trillion amount contradicts its own notes which is only 1 billion USD</span></span>
@@ -2707,7 +2710,7 @@ Name: amount, dtype: float64</code></pre>
 </div>
 </div>
 <p>2.8. This code maps the 2-digit NAICS sector codes to readable names, merging codes that belong to one sector (e.g. Retail for codes 44 and 45). It also flags the Yahoo record as an outlier.</p>
-<div id="8ddfb34e" class="cell" data-execution_count="8">
+<div id="6439f68c" class="cell" data-execution_count="8">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co">#show sector names in words instead of numbers, so easier to inspect</span></span>
@@ -2730,7 +2733,7 @@ Name: amount, dtype: float64</code></pre>
 </details>
 </div>
 <p>2.9. These two code chunks convert each loss to Swiss francs using the SNB annual average exchange rate of the incident year. The SNB publishes rates as CHF per 1 or 100 units, so they are first scaled to CHF per unit. Blank currencies are assumed to be US dollars and flagged. All 324 disclosed amounts are checked, and only the INR record has no rate, so only 323 are successfully converted.</p>
-<div id="021b5e9b" class="cell" data-execution_count="9">
+<div id="1bf90582" class="cell" data-execution_count="9">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co">#CURRENCY CONVERSION from the Swiss National Bank site (SNB) using annual average exchange rates</span></span>
@@ -2755,7 +2758,7 @@ Name: amount, dtype: float64</code></pre>
 &quot;1970&quot;;&quot;HUF100&quot;;</code></pre>
 </div>
 </div>
-<div id="aa4e160a" class="cell" data-execution_count="10">
+<div id="a98c2622" class="cell" data-execution_count="10">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="co">#all currencies present except Indian rupees (INR)</span></span>
@@ -2794,7 +2797,7 @@ Name: amount, dtype: float64</code></pre>
 </div>
 </div>
 <p>2.10. This shows usable losses. It defines the 322 valid or usable amounts (converted, without the Yahoo outlier) and checks the effect of assuming USD for blank currencies (CHF 243,996 vs. CHF 231,742).</p>
-<div id="e780dcf6" class="cell" data-execution_count="11">
+<div id="745e8005" class="cell" data-execution_count="11">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Summary of disclosed losses in CHF</span></span>
@@ -2828,7 +2831,7 @@ records with assumed USD: 101</code></pre>
 </div>
 </div>
 <p>2.11. Finally, this code is used to save the cleaned table, one row per incident, in a CSV file that serves as main reference of our statistical analysis.</p>
-<div id="0b7b4c6b" class="cell" data-execution_count="12">
+<div id="d6e96e2d" class="cell" data-execution_count="12">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="co">#save cleaned data (one row per incident) to be committed in our git</span></span>
@@ -3087,7 +3090,7 @@ Dep. Variable:              disclosed   No. Observations:                 9242
 Model:                          Logit   Df Residuals:                     9231
 Method:                           MLE   Df Model:                           10
 Date:                Sat, 12 Dec 2026   Pseudo R-squ.:                 0.03881
-Time:                        20:45:05   Log-Likelihood:                -1219.4
+Time:                        21:20:48   Log-Likelihood:                -1219.4
 converged:                       True   LL-Null:                       -1268.6
 Covariance Type:            nonrobust   LLR p-value:                 1.096e-16
 =====================================================================================================================================
@@ -3641,14 +3644,58 @@ Figure 5: Estimated median divided by the true population median. Dots show the
 </section>
 <section id="conclusion" class="level1" data-number="7">
 <h1 data-number="7"><span class="header-section-number">7</span> Conclusion</h1>
-<section id="progress-report" class="level2" data-number="7.1">
-<h2 data-number="7.1" class="anchored" data-anchor-id="progress-report"><span class="header-section-number">7.1</span> Progress report</h2>
-<p>We extracted 10,047 reviewed incident records from the VCDB raw JSON files at a fixed version, defined disclosure as a record having a loss amount (324 records, 3.2%), and converted 322 usable amounts to Swiss francs with Swiss National Bank annual rates (median about CHF 244,000). One amount of 1 trillion USD was excluded as a likely data-entry error, and one amount in Indian rupees had no exchange rate.</p>
-<ul>
-<li><p><strong>Who discloses.</strong> Disclosure differs significantly by sector (chi-square test, p &lt; 0.001). Finance &amp; insurance and Retail disclose more often than Health care, also after accounting for year, and also without incidents from 2021 onward. Disclosure falls over time and is almost zero from 2021 onward, which may reflect losses not yet recorded.</p></li>
-<li><p><strong>Loss sizes.</strong> Losses are heavy-tailed and roughly lognormal on a log scale. Differences in median loss between the five sectors with enough amounts are only weakly supported (Kruskal-Wallis, p = 0.042) and are small compared with the spread inside each sector.</p></li>
-<li><p><strong>Next course of actions.</strong> In the next phase of this project, we investigate how far the median of the disclosed losses can be trusted as an estimate of the median loss across all breaches. Because undisclosed losses are unobserved, they cannot be examined directly. Hence we will employ a Monte Carlo simulation: we will generate an artificial population in which every loss is known, remove approximately 97% of the observations under three different missing-data mechanisms (e.g. MCAR, MNAR, and MAR), and compare the median of the remaining losses with the true median. To make the results reflect typical behaviour instead of just a single draw, each mechanism will be repeated for at least 1,000 simulated scenarios.</p></li>
-</ul>
+<section id="summary" class="level2" data-number="7.1">
+<h2 data-number="7.1" class="anchored" data-anchor-id="summary"><span class="header-section-number">7.1</span> Summary</h2>
+<p>When we first started this project, our aim was to predict the financial cost of a data breach. As we explored the VERIS Community Database (VCDB), we found that only 324 of the 10,047 reviewed incidents included a monetary loss. This led us to reconsider our initial objective. Before using these amounts to estimate the cost of a typical breach, we wanted to understand which incidents they represented and how much the missing information could affect our estimates.</p>
+<p><strong>RQ1. Which breach reports disclose a loss amount?</strong></p>
+<p>Loss amounts were more frequently available in Finance and Insurance and Retail than in Health Care, and less frequently available for recent incidents. The chi-square test showed an association between sector and disclosure across the ten largest sector categories (<span class="math inline">p &lt; 0.001</span>). We then used logistic regression to compare records from the same incident year. The estimated odds of finding a loss amount were 2.7 times as high in Finance and Insurance and 2.3 times as high in Retail as in Health Care. Both differences persisted when we excluded incidents from 2021 onwards.</p>
+<p>These differences changed the composition of our sample. After checking the amounts and converting them into Swiss francs, we retained 322 usable losses. Finance and Insurance accounted for 8.9% of all reviewed incidents but 18.6% of these losses. This raised a second question. Did the sectors most heavily represented in the sample also tend to report larger losses?</p>
+<p><strong>RQ2. Do loss sizes vary significantly across sectors?</strong></p>
+<p>We found evidence of differences in reported loss distributions at the 5% level, although the result was sensitive to how we treated missing currencies. Among the five sectors with at least 15 usable amounts, median losses ranged from approximately CHF 109,000 in Public Administration to CHF 612,000 in Finance and Insurance. Individual losses nevertheless overlapped considerably across sectors.</p>
+<p>The Kruskal–Wallis test gave <span class="math inline">p = 0.042</span> for 227 observations. When we excluded losses for which we had assumed USD and retained the same five sectors, the sample fell to 161 observations and the p-value rose to 0.053. The test provides limited evidence of an overall difference. It does not establish which pairs of sectors differ or whether the differences arise specifically from their medians.</p>
+<div id="rq2-currency-sensitivity" class="cell" data-execution_count="28">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> scipy.stats <span class="im">import</span> kruskal</span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Use the same five sectors in both tests. The Data section defines u.</span></span>
+<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a>rq2_sectors <span class="op">=</span> u[<span class="st">&quot;sector_name&quot;</span>].value_counts()</span>
+<span id="cb43-5"><a href="#cb43-5" aria-hidden="true" tabindex="-1"></a>rq2_sectors <span class="op">=</span> rq2_sectors[rq2_sectors <span class="op">&gt;=</span> <span class="dv">15</span>].index</span>
+<span id="cb43-6"><a href="#cb43-6" aria-hidden="true" tabindex="-1"></a>rq2_sample <span class="op">=</span> u.loc[u[<span class="st">&quot;sector_name&quot;</span>].isin(rq2_sectors)]</span>
+<span id="cb43-7"><a href="#cb43-7" aria-hidden="true" tabindex="-1"></a>rq2_known <span class="op">=</span> rq2_sample.loc[<span class="op">~</span>rq2_sample[<span class="st">&quot;currency_assumed&quot;</span>]]</span>
+<span id="cb43-8"><a href="#cb43-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb43-9"><a href="#cb43-9" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> rq2_test(sample):</span>
+<span id="cb43-10"><a href="#cb43-10" aria-hidden="true" tabindex="-1"></a>    samples <span class="op">=</span> [sample.loc[sample[<span class="st">&quot;sector_name&quot;</span>] <span class="op">==</span> sector, <span class="st">&quot;amount_chf&quot;</span>]</span>
+<span id="cb43-11"><a href="#cb43-11" aria-hidden="true" tabindex="-1"></a>               <span class="cf">for</span> sector <span class="kw">in</span> rq2_sectors]</span>
+<span id="cb43-12"><a href="#cb43-12" aria-hidden="true" tabindex="-1"></a>    statistic, p_value <span class="op">=</span> kruskal(<span class="op">*</span>samples)</span>
+<span id="cb43-13"><a href="#cb43-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">len</span>(sample), statistic, p_value</span>
+<span id="cb43-14"><a href="#cb43-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb43-15"><a href="#cb43-15" aria-hidden="true" tabindex="-1"></a>rq2_main <span class="op">=</span> rq2_test(rq2_sample)</span>
+<span id="cb43-16"><a href="#cb43-16" aria-hidden="true" tabindex="-1"></a>rq2_sensitivity <span class="op">=</span> rq2_test(rq2_known)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<p><strong>RQ3. How far can we trust the typical-loss estimate?</strong></p>
+<p>The median of approximately CHF 244,000 describes the 322 usable losses. Whether it also represents all 10,047 incidents depends on which losses are missing. Our Monte Carlo results suggest that adjusting for sector can improve the estimate when reporting varies across sectors, but substantial bias can remain when reporting also depends on loss size.</p>
+</section>
+<section id="what-the-monte-carlo-simulation-tells-us" class="level2" data-number="7.2">
+<h2 data-number="7.2" class="anchored" data-anchor-id="what-the-monte-carlo-simulation-tells-us"><span class="header-section-number">7.2</span> What the Monte Carlo simulation tells us</h2>
+<p>Our main question was whether observing only 3.2% of losses is enough to estimate the median reliably. We simulated 1,000 populations of 10,047 incidents and held the expected number of reported losses at 324 across five scenarios. This allowed us to see how much the estimate could change solely because different losses became visible.</p>
+<p>When every loss had the same chance of being reported (MCAR), the median estimate was close to the true value across repetitions. Yet the middle 90% of estimates ranged from 71% to 143% of the true median. Even a representative sample of this size could therefore give a fairly imprecise estimate.</p>
+<p>When reporting varied by sector alone (MAR), restoring the original sector shares reduced the typical overestimate from 11.2% to 1.2%. The overall error on the log scale remained almost unchanged, however, with RMSE moving from 0.230 to 0.233. Weighting reduced systematic bias at the cost of greater variability across samples.</p>
+<p>The strongest contrast emerged when larger losses were more likely to be reported (MNAR). We tested three strengths of this effect. Even under the mildest assumption, the typical weighted estimate was 2.06 times the true median. Weighting can restore a sector’s share of the sample, but it cannot recover the smaller losses missing within that sector.</p>
+<p>This distinction matters for the VCDB. Finance and Insurance was overrepresented among usable losses and had the highest observed median of the five sectors compared. Restoring the sector shares of all reviewed incidents lowered our estimate from <strong>CHF 243,996.50 to CHF 192,512</strong>. The <strong>21.1% decrease</strong> measures sensitivity to sector composition. The simulation shows why we cannot conclude that the lower figure is closer to the true median without knowing how loss size affects reporting within each sector.</p>
+</section>
+<section id="limitations" class="level2" data-number="7.3">
+<h2 data-number="7.3" class="anchored" data-anchor-id="limitations"><span class="header-section-number">7.3</span> Limitations</h2>
+<p>There are two stages at which information can be missing from our analysis. Some breaches may never enter the VCDB, and those that do may have incomplete financial information. In particular, the low reporting rates observed in recent years could reflect delays in assessing losses or changes in the sources used to document incidents. We therefore cannot infer from a missing amount that an organisation chose to withhold it.</p>
+<p>A further limitation concerns the 101 usable amounts for which the currency was unspecified. We assumed these amounts were in US dollars. Excluding them reduced the overall median by about 5%, from CHF 244,000 to CHF 232,000. Removing these records also reduces the precision of our sector comparisons, so we cannot attribute the change in the Kruskal–Wallis result solely to the currency assumption.</p>
+<p>Finally, we calibrated the simulated loss distributions using the reported amounts, which may themselves be affected by selection. Our simulations also assumed that every incident generated a positive loss and that, whenever reporting depended on loss size, larger losses were more likely to be observed. The VCDB alone cannot establish whether these assumptions hold. For this reason, the 21.1% difference between our estimates cannot be interpreted as a direct measure of the actual disclosure bias.</p>
+</section>
+<section id="future-work" class="level2" data-number="7.4">
+<h2 data-number="7.4" class="anchored" data-anchor-id="future-work"><span class="header-section-number">7.4</span> Future Work</h2>
+<p>A useful next step would be to revisit recent incidents in a later release of the VCDB. By matching the same incidents across releases, we could measure how often missing amounts are added over time. This would help explain the decline in observed reporting rates and guide a comparison between our current sector weights and weights that also account for incident year.</p>
+<p>We could also extend the simulation to situations in which organisations are less likely to disclose particularly large losses. Comparing these scenarios with our current results would show when the reported median might underestimate the typical loss and whether sector weighting could make that error larger.</p>
+<p>Finally, access to anonymised insurance claims would allow us to compare reported losses with claims from similar sectors and years. We would need to account for deductibles and coverage limits, since an insurance payment may cover only part of a breach’s financial cost. Such a comparison would help assess how far public breach data can support actuarial estimates of loss severity.</p>
 <!-- -->
 
 
@@ -4218,74 +4265,74 @@ Verizon. (2026). <em>2026 <span>Data Breach Investigations Report</span></em>. V
   <script type="application/javascript">
   window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
   </script><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb43" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> &quot;Fat Tails, Thin Coverage: A Monte Carlo Study of Disclosure Bias in Data Breach Loss Estimates&quot;</span></span>
-<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a><span class="an">author:</span></span>
-<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a><span class="co"> - Coutinho Borlido, Diogo</span></span>
-<span id="cb43-5"><a href="#cb43-5" aria-hidden="true" tabindex="-1"></a><span class="co"> - Pasupathy, Sathya</span></span>
-<span id="cb43-6"><a href="#cb43-6" aria-hidden="true" tabindex="-1"></a><span class="co"> - Poncet, Jeannine</span></span>
-<span id="cb43-7"><a href="#cb43-7" aria-hidden="true" tabindex="-1"></a><span class="co"> - Ribeiro Castro, Dany</span></span>
-<span id="cb43-8"><a href="#cb43-8" aria-hidden="true" tabindex="-1"></a><span class="an">institute:</span><span class="co"> HEC Lausanne, University of Lausanne</span></span>
-<span id="cb43-9"><a href="#cb43-9" aria-hidden="true" tabindex="-1"></a><span class="an">date:</span><span class="co"> today</span></span>
-<span id="cb43-10"><a href="#cb43-10" aria-hidden="true" tabindex="-1"></a><span class="an">title-block-banner:</span><span class="co"> &quot;#0095C8&quot; # chosen for the university of lausanne</span></span>
-<span id="cb43-11"><a href="#cb43-11" aria-hidden="true" tabindex="-1"></a><span class="an">toc-location:</span><span class="co"> right</span></span>
-<span id="cb43-12"><a href="#cb43-12" aria-hidden="true" tabindex="-1"></a><span class="an">bibliography:</span><span class="co"> references.bib</span></span>
-<span id="cb43-13"><a href="#cb43-13" aria-hidden="true" tabindex="-1"></a><span class="an">csl:</span><span class="co"> https://raw.githubusercontent.com/citation-style-language/styles/master/apa.csl</span></span>
-<span id="cb43-14"><a href="#cb43-14" aria-hidden="true" tabindex="-1"></a><span class="an">format:</span><span class="co"> </span></span>
-<span id="cb43-15"><a href="#cb43-15" aria-hidden="true" tabindex="-1"></a><span class="co">  ##############################################################################</span></span>
-<span id="cb43-16"><a href="#cb43-16" aria-hidden="true" tabindex="-1"></a><span class="co">  # Use the code below if you want to render html, otherwise just comment it out#</span></span>
-<span id="cb43-17"><a href="#cb43-17" aria-hidden="true" tabindex="-1"></a><span class="co">  html:</span></span>
-<span id="cb43-18"><a href="#cb43-18" aria-hidden="true" tabindex="-1"></a><span class="co">    # if you want to remove the table of contents, set this to false</span></span>
-<span id="cb43-19"><a href="#cb43-19" aria-hidden="true" tabindex="-1"></a><span class="co">    toc: true</span></span>
-<span id="cb43-20"><a href="#cb43-20" aria-hidden="true" tabindex="-1"></a><span class="co">    number-sections: true</span></span>
-<span id="cb43-21"><a href="#cb43-21" aria-hidden="true" tabindex="-1"></a><span class="co">    html-math-method: katex</span></span>
-<span id="cb43-22"><a href="#cb43-22" aria-hidden="true" tabindex="-1"></a><span class="co">    self-contained: true</span></span>
-<span id="cb43-23"><a href="#cb43-23" aria-hidden="true" tabindex="-1"></a><span class="co">    code-overflow: wrap</span></span>
-<span id="cb43-24"><a href="#cb43-24" aria-hidden="true" tabindex="-1"></a><span class="co">    code-fold: true      # Show code but FOLDED (collapsible) in HTML</span></span>
-<span id="cb43-25"><a href="#cb43-25" aria-hidden="true" tabindex="-1"></a><span class="co">    code-tools: true     # Add code tools dropdown menu</span></span>
-<span id="cb43-26"><a href="#cb43-26" aria-hidden="true" tabindex="-1"></a><span class="co">    echo: true           # Show code in HTML (but folded)</span></span>
-<span id="cb43-27"><a href="#cb43-27" aria-hidden="true" tabindex="-1"></a><span class="co">    include-in-header: # add custom css to make the text in the `&lt;/&gt; Code` dropdown black</span></span>
-<span id="cb43-28"><a href="#cb43-28" aria-hidden="true" tabindex="-1"></a><span class="co">      text: |</span></span>
-<span id="cb43-29"><a href="#cb43-29" aria-hidden="true" tabindex="-1"></a><span class="co">        &lt;style type=&quot;text/css&quot;&gt;</span></span>
-<span id="cb43-30"><a href="#cb43-30" aria-hidden="true" tabindex="-1"></a><span class="co">          .quarto-title-banner a {</span></span>
-<span id="cb43-31"><a href="#cb43-31" aria-hidden="true" tabindex="-1"></a><span class="co">            color: #000000;</span></span>
-<span id="cb43-32"><a href="#cb43-32" aria-hidden="true" tabindex="-1"></a><span class="co">          }</span></span>
-<span id="cb43-33"><a href="#cb43-33" aria-hidden="true" tabindex="-1"></a><span class="co">        &lt;/style&gt;</span></span>
-<span id="cb43-34"><a href="#cb43-34" aria-hidden="true" tabindex="-1"></a><span class="co">  ##############################################################################</span></span>
-<span id="cb43-35"><a href="#cb43-35" aria-hidden="true" tabindex="-1"></a><span class="co">  # Use the code below if you want to render pdf, otherwise just comment it out#</span></span>
-<span id="cb43-36"><a href="#cb43-36" aria-hidden="true" tabindex="-1"></a><span class="co">  pdf:</span></span>
-<span id="cb43-37"><a href="#cb43-37" aria-hidden="true" tabindex="-1"></a><span class="co">       # wrapping the code also in the pdf (otherwise, it overflows)</span></span>
-<span id="cb43-38"><a href="#cb43-38" aria-hidden="true" tabindex="-1"></a><span class="co">    toc: false</span></span>
-<span id="cb43-39"><a href="#cb43-39" aria-hidden="true" tabindex="-1"></a><span class="co">    echo: false          # HIDE code completely in PDF</span></span>
-<span id="cb43-40"><a href="#cb43-40" aria-hidden="true" tabindex="-1"></a><span class="co">    include-in-header:</span></span>
-<span id="cb43-41"><a href="#cb43-41" aria-hidden="true" tabindex="-1"></a><span class="co">      text: |</span></span>
-<span id="cb43-42"><a href="#cb43-42" aria-hidden="true" tabindex="-1"></a><span class="co">        \usepackage{fvextra}</span></span>
-<span id="cb43-43"><a href="#cb43-43" aria-hidden="true" tabindex="-1"></a><span class="co">        \DefineVerbatimEnvironment{Highlighting}{Verbatim}{</span></span>
-<span id="cb43-44"><a href="#cb43-44" aria-hidden="true" tabindex="-1"></a><span class="co">          commandchars=\\\{\},</span></span>
-<span id="cb43-45"><a href="#cb43-45" aria-hidden="true" tabindex="-1"></a><span class="co">          breaklines, breaknonspaceingroup, breakanywhere</span></span>
-<span id="cb43-46"><a href="#cb43-46" aria-hidden="true" tabindex="-1"></a><span class="co">        }</span></span>
-<span id="cb43-47"><a href="#cb43-47" aria-hidden="true" tabindex="-1"></a><span class="co">  ##############################################################################</span></span>
-<span id="cb43-48"><a href="#cb43-48" aria-hidden="true" tabindex="-1"></a><span class="co">  # Use the code below if you want to render docx, otherwise just comment it out#</span></span>
-<span id="cb43-49"><a href="#cb43-49" aria-hidden="true" tabindex="-1"></a><span class="co">  docx: </span></span>
-<span id="cb43-50"><a href="#cb43-50" aria-hidden="true" tabindex="-1"></a><span class="co">    echo: false          # HIDE code completely in DOCX</span></span>
-<span id="cb43-51"><a href="#cb43-51" aria-hidden="true" tabindex="-1"></a><span class="co">  ##############################################################################</span></span>
-<span id="cb43-52"><a href="#cb43-52" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb43-53"><a href="#cb43-53" aria-hidden="true" tabindex="-1"></a><span class="an">jupyter:</span><span class="co"> python3</span></span>
-<span id="cb43-54"><a href="#cb43-54" aria-hidden="true" tabindex="-1"></a><span class="an">abstract:</span><span class="co"> |</span></span>
-<span id="cb43-55"><a href="#cb43-55" aria-hidden="true" tabindex="-1"></a><span class="co"> The abstract of the report will be provided upon completion of the project.</span></span>
-<span id="cb43-56"><a href="#cb43-56" aria-hidden="true" tabindex="-1"></a><span class="an">execute:</span><span class="co"> </span></span>
-<span id="cb43-57"><a href="#cb43-57" aria-hidden="true" tabindex="-1"></a><span class="co">  warning: false</span></span>
-<span id="cb43-58"><a href="#cb43-58" aria-hidden="true" tabindex="-1"></a><span class="co">  # Note: echo setting is controlled per-format above (HTML, PDF, DOCX)</span></span>
-<span id="cb43-59"><a href="#cb43-59" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb43-60"><a href="#cb43-60" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb43-61"><a href="#cb43-61" aria-hidden="true" tabindex="-1"></a><span class="co">&lt;!-- These are your sections, sections/_quarto_guide.qmd should be deleted --&gt;</span></span>
-<span id="cb43-62"><a href="#cb43-62" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb43-63"><a href="#cb43-63" aria-hidden="true" tabindex="-1"></a>{{&lt; include sections/_introduction.qmd &gt;}}</span>
-<span id="cb43-64"><a href="#cb43-64" aria-hidden="true" tabindex="-1"></a>{{&lt; include sections/_data.qmd &gt;}}</span>
-<span id="cb43-65"><a href="#cb43-65" aria-hidden="true" tabindex="-1"></a>{{&lt; include sections/_eda.qmd &gt;}}</span>
-<span id="cb43-66"><a href="#cb43-66" aria-hidden="true" tabindex="-1"></a>{{&lt; include sections/_analysis.qmd &gt;}}</span>
-<span id="cb43-67"><a href="#cb43-67" aria-hidden="true" tabindex="-1"></a>{{&lt; include sections/_simulation.qmd &gt;}}</span>
-<span id="cb43-68"><a href="#cb43-68" aria-hidden="true" tabindex="-1"></a>{{&lt; include sections/_conclusion.qmd &gt;}}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb44" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> &quot;Fat Tails, Thin Coverage: A Monte Carlo Study of Disclosure Bias in Data Breach Loss Estimates&quot;</span></span>
+<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a><span class="an">author:</span></span>
+<span id="cb44-4"><a href="#cb44-4" aria-hidden="true" tabindex="-1"></a><span class="co"> - Coutinho Borlido, Diogo</span></span>
+<span id="cb44-5"><a href="#cb44-5" aria-hidden="true" tabindex="-1"></a><span class="co"> - Pasupathy, Sathya</span></span>
+<span id="cb44-6"><a href="#cb44-6" aria-hidden="true" tabindex="-1"></a><span class="co"> - Poncet, Jeannine</span></span>
+<span id="cb44-7"><a href="#cb44-7" aria-hidden="true" tabindex="-1"></a><span class="co"> - Ribeiro Castro, Dany</span></span>
+<span id="cb44-8"><a href="#cb44-8" aria-hidden="true" tabindex="-1"></a><span class="an">institute:</span><span class="co"> HEC Lausanne, University of Lausanne</span></span>
+<span id="cb44-9"><a href="#cb44-9" aria-hidden="true" tabindex="-1"></a><span class="an">date:</span><span class="co"> today</span></span>
+<span id="cb44-10"><a href="#cb44-10" aria-hidden="true" tabindex="-1"></a><span class="an">title-block-banner:</span><span class="co"> &quot;#0095C8&quot; # chosen for the university of lausanne</span></span>
+<span id="cb44-11"><a href="#cb44-11" aria-hidden="true" tabindex="-1"></a><span class="an">toc-location:</span><span class="co"> right</span></span>
+<span id="cb44-12"><a href="#cb44-12" aria-hidden="true" tabindex="-1"></a><span class="an">bibliography:</span><span class="co"> references.bib</span></span>
+<span id="cb44-13"><a href="#cb44-13" aria-hidden="true" tabindex="-1"></a><span class="an">csl:</span><span class="co"> https://raw.githubusercontent.com/citation-style-language/styles/master/apa.csl</span></span>
+<span id="cb44-14"><a href="#cb44-14" aria-hidden="true" tabindex="-1"></a><span class="an">format:</span><span class="co"> </span></span>
+<span id="cb44-15"><a href="#cb44-15" aria-hidden="true" tabindex="-1"></a><span class="co">  ##############################################################################</span></span>
+<span id="cb44-16"><a href="#cb44-16" aria-hidden="true" tabindex="-1"></a><span class="co">  # Use the code below if you want to render html, otherwise just comment it out#</span></span>
+<span id="cb44-17"><a href="#cb44-17" aria-hidden="true" tabindex="-1"></a><span class="co">  html:</span></span>
+<span id="cb44-18"><a href="#cb44-18" aria-hidden="true" tabindex="-1"></a><span class="co">    # if you want to remove the table of contents, set this to false</span></span>
+<span id="cb44-19"><a href="#cb44-19" aria-hidden="true" tabindex="-1"></a><span class="co">    toc: true</span></span>
+<span id="cb44-20"><a href="#cb44-20" aria-hidden="true" tabindex="-1"></a><span class="co">    number-sections: true</span></span>
+<span id="cb44-21"><a href="#cb44-21" aria-hidden="true" tabindex="-1"></a><span class="co">    html-math-method: katex</span></span>
+<span id="cb44-22"><a href="#cb44-22" aria-hidden="true" tabindex="-1"></a><span class="co">    self-contained: true</span></span>
+<span id="cb44-23"><a href="#cb44-23" aria-hidden="true" tabindex="-1"></a><span class="co">    code-overflow: wrap</span></span>
+<span id="cb44-24"><a href="#cb44-24" aria-hidden="true" tabindex="-1"></a><span class="co">    code-fold: true      # Show code but FOLDED (collapsible) in HTML</span></span>
+<span id="cb44-25"><a href="#cb44-25" aria-hidden="true" tabindex="-1"></a><span class="co">    code-tools: true     # Add code tools dropdown menu</span></span>
+<span id="cb44-26"><a href="#cb44-26" aria-hidden="true" tabindex="-1"></a><span class="co">    echo: true           # Show code in HTML (but folded)</span></span>
+<span id="cb44-27"><a href="#cb44-27" aria-hidden="true" tabindex="-1"></a><span class="co">    include-in-header: # add custom css to make the text in the `&lt;/&gt; Code` dropdown black</span></span>
+<span id="cb44-28"><a href="#cb44-28" aria-hidden="true" tabindex="-1"></a><span class="co">      text: |</span></span>
+<span id="cb44-29"><a href="#cb44-29" aria-hidden="true" tabindex="-1"></a><span class="co">        &lt;style type=&quot;text/css&quot;&gt;</span></span>
+<span id="cb44-30"><a href="#cb44-30" aria-hidden="true" tabindex="-1"></a><span class="co">          .quarto-title-banner a {</span></span>
+<span id="cb44-31"><a href="#cb44-31" aria-hidden="true" tabindex="-1"></a><span class="co">            color: #000000;</span></span>
+<span id="cb44-32"><a href="#cb44-32" aria-hidden="true" tabindex="-1"></a><span class="co">          }</span></span>
+<span id="cb44-33"><a href="#cb44-33" aria-hidden="true" tabindex="-1"></a><span class="co">        &lt;/style&gt;</span></span>
+<span id="cb44-34"><a href="#cb44-34" aria-hidden="true" tabindex="-1"></a><span class="co">  ##############################################################################</span></span>
+<span id="cb44-35"><a href="#cb44-35" aria-hidden="true" tabindex="-1"></a><span class="co">  # Use the code below if you want to render pdf, otherwise just comment it out#</span></span>
+<span id="cb44-36"><a href="#cb44-36" aria-hidden="true" tabindex="-1"></a><span class="co">  pdf:</span></span>
+<span id="cb44-37"><a href="#cb44-37" aria-hidden="true" tabindex="-1"></a><span class="co">       # wrapping the code also in the pdf (otherwise, it overflows)</span></span>
+<span id="cb44-38"><a href="#cb44-38" aria-hidden="true" tabindex="-1"></a><span class="co">    toc: false</span></span>
+<span id="cb44-39"><a href="#cb44-39" aria-hidden="true" tabindex="-1"></a><span class="co">    echo: false          # HIDE code completely in PDF</span></span>
+<span id="cb44-40"><a href="#cb44-40" aria-hidden="true" tabindex="-1"></a><span class="co">    include-in-header:</span></span>
+<span id="cb44-41"><a href="#cb44-41" aria-hidden="true" tabindex="-1"></a><span class="co">      text: |</span></span>
+<span id="cb44-42"><a href="#cb44-42" aria-hidden="true" tabindex="-1"></a><span class="co">        \usepackage{fvextra}</span></span>
+<span id="cb44-43"><a href="#cb44-43" aria-hidden="true" tabindex="-1"></a><span class="co">        \DefineVerbatimEnvironment{Highlighting}{Verbatim}{</span></span>
+<span id="cb44-44"><a href="#cb44-44" aria-hidden="true" tabindex="-1"></a><span class="co">          commandchars=\\\{\},</span></span>
+<span id="cb44-45"><a href="#cb44-45" aria-hidden="true" tabindex="-1"></a><span class="co">          breaklines, breaknonspaceingroup, breakanywhere</span></span>
+<span id="cb44-46"><a href="#cb44-46" aria-hidden="true" tabindex="-1"></a><span class="co">        }</span></span>
+<span id="cb44-47"><a href="#cb44-47" aria-hidden="true" tabindex="-1"></a><span class="co">  ##############################################################################</span></span>
+<span id="cb44-48"><a href="#cb44-48" aria-hidden="true" tabindex="-1"></a><span class="co">  # Use the code below if you want to render docx, otherwise just comment it out#</span></span>
+<span id="cb44-49"><a href="#cb44-49" aria-hidden="true" tabindex="-1"></a><span class="co">  docx: </span></span>
+<span id="cb44-50"><a href="#cb44-50" aria-hidden="true" tabindex="-1"></a><span class="co">    echo: false          # HIDE code completely in DOCX</span></span>
+<span id="cb44-51"><a href="#cb44-51" aria-hidden="true" tabindex="-1"></a><span class="co">  ##############################################################################</span></span>
+<span id="cb44-52"><a href="#cb44-52" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb44-53"><a href="#cb44-53" aria-hidden="true" tabindex="-1"></a><span class="an">jupyter:</span><span class="co"> python3</span></span>
+<span id="cb44-54"><a href="#cb44-54" aria-hidden="true" tabindex="-1"></a><span class="an">abstract:</span><span class="co"> |</span></span>
+<span id="cb44-55"><a href="#cb44-55" aria-hidden="true" tabindex="-1"></a><span class="co"> The abstract of the report will be provided upon completion of the project.</span></span>
+<span id="cb44-56"><a href="#cb44-56" aria-hidden="true" tabindex="-1"></a><span class="an">execute:</span><span class="co"> </span></span>
+<span id="cb44-57"><a href="#cb44-57" aria-hidden="true" tabindex="-1"></a><span class="co">  warning: false</span></span>
+<span id="cb44-58"><a href="#cb44-58" aria-hidden="true" tabindex="-1"></a><span class="co">  # Note: echo setting is controlled per-format above (HTML, PDF, DOCX)</span></span>
+<span id="cb44-59"><a href="#cb44-59" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb44-60"><a href="#cb44-60" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb44-61"><a href="#cb44-61" aria-hidden="true" tabindex="-1"></a><span class="co">&lt;!-- These are your sections, sections/_quarto_guide.qmd should be deleted --&gt;</span></span>
+<span id="cb44-62"><a href="#cb44-62" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb44-63"><a href="#cb44-63" aria-hidden="true" tabindex="-1"></a>{{&lt; include sections/_introduction.qmd &gt;}}</span>
+<span id="cb44-64"><a href="#cb44-64" aria-hidden="true" tabindex="-1"></a>{{&lt; include sections/_data.qmd &gt;}}</span>
+<span id="cb44-65"><a href="#cb44-65" aria-hidden="true" tabindex="-1"></a>{{&lt; include sections/_eda.qmd &gt;}}</span>
+<span id="cb44-66"><a href="#cb44-66" aria-hidden="true" tabindex="-1"></a>{{&lt; include sections/_analysis.qmd &gt;}}</span>
+<span id="cb44-67"><a href="#cb44-67" aria-hidden="true" tabindex="-1"></a>{{&lt; include sections/_simulation.qmd &gt;}}</span>
+<span id="cb44-68"><a href="#cb44-68" aria-hidden="true" tabindex="-1"></a>{{&lt; include sections/_conclusion.qmd &gt;}}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 
