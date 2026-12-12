@@ -2215,6 +2215,86 @@ color: #000000;
 }
 </style>
 
+  
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      var head = document.getElementsByTagName("head")[0];
+      var link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = "https://cdn.jsdelivr.net/npm/katex@0.13.11/dist/katex.min.css";
+      head.appendChild(link);
+      
+      function renderMathElements() {
+        var mathElements = document.getElementsByClassName("math");
+        var macros = [];
+        for (var i = 0; i < mathElements.length; i++) {
+          var texText = mathElements[i].firstChild;
+          if (mathElements[i].tagName == "SPAN") {
+            if (window.katex) {
+              window.katex.render(texText.data, mathElements[i], {
+                displayMode: mathElements[i].classList.contains('display'),
+                throwOnError: false,
+                macros: macros,
+                fleqn: false
+              });
+            } else {
+              console.error("KaTeX has not been loaded correctly, as not found globally.");
+            }
+          }
+        }
+      }
+
+      var script = document.createElement("script");
+      script.src = "https://cdn.jsdelivr.net/npm/katex@0.13.11/dist/katex.min.js";
+      script.onload = renderMathElements;
+      
+      // Check for RequireJS and AMD detection as it conflicts with KaTeX loading.
+      if (typeof require === 'function' && typeof define === 'function' && define.amd) {
+        // Disable require.js AMD detection temporarily, as it conflicts with KaTeX loading using CommonJS
+        var disableAmdScript = document.createElement("script");
+        disableAmdScript.textContent = 'window._amd_backup = window.define.amd; window.define.amd = false;';
+        head.appendChild(disableAmdScript);
+        
+        // overwrite onload to restore Require.js AMD detection
+        script.onload = function() {
+          // Restore Require.js AMD detection
+          window.define.amd = window._amd_backup;
+          delete window._amd_backup;
+          renderMathElements();
+        };
+      }
+
+      head.appendChild(script);
+    });
+  </script>
+  
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
 
 </head>
 
@@ -2298,8 +2378,10 @@ color: #000000;
   </ul></li>
   <li><a href="#exploratory-data-analysis-eda" id="toc-exploratory-data-analysis-eda" class="nav-link" data-scroll-target="#exploratory-data-analysis-eda"><span class="header-section-number">3</span> Exploratory Data Analysis (EDA)</a>
   <ul class="collapse">
-  <li><a href="#analysis" id="toc-analysis" class="nav-link" data-scroll-target="#analysis"><span class="header-section-number">3.1</span> Analysis</a></li>
+  <li><a href="#methods" id="toc-methods" class="nav-link" data-scroll-target="#methods"><span class="header-section-number">3.1</span> Methods</a></li>
   <li><a href="#is-disclosure-related-to-sector" id="toc-is-disclosure-related-to-sector" class="nav-link" data-scroll-target="#is-disclosure-related-to-sector"><span class="header-section-number">3.2</span> Is disclosure related to sector?</a></li>
+  <li><a href="#does-sector-still-matter-once-year-is-accounted-for" id="toc-does-sector-still-matter-once-year-is-accounted-for" class="nav-link" data-scroll-target="#does-sector-still-matter-once-year-is-accounted-for"><span class="header-section-number">3.3</span> Does sector still matter once year is accounted for?</a></li>
+  <li><a href="#do-loss-amounts-differ-across-sectors" id="toc-do-loss-amounts-differ-across-sectors" class="nav-link" data-scroll-target="#do-loss-amounts-differ-across-sectors"><span class="header-section-number">3.4</span> Do loss amounts differ across sectors?</a></li>
   </ul></li>
   <li><a href="#conclusion" id="toc-conclusion" class="nav-link" data-scroll-target="#conclusion"><span class="header-section-number">4</span> Conclusion</a>
   <ul class="collapse">
@@ -2356,14 +2438,14 @@ color: #000000;
 <section id="research-questions" class="level2" data-number="1.4">
 <h2 data-number="1.4" class="anchored" data-anchor-id="research-questions"><span class="header-section-number">1.4</span> Research Questions</h2>
 <p>Our research aims to address the following:</p>
-<p><strong>1. Who discloses a loss amount?</strong></p>
+<p><strong>R1. Which breaches reports disclose a loss amount?</strong></p>
 <p>If disclosure were random, the 324 reported losses would be a small but fair sample. If it depends on sector or period, the reported losses overrepresent some kinds of breaches, and any estimate built on them inherits such imbalance.</p>
 <p>VCDB records each incident’s industry (NAICS sector) and year, so we can compare disclosure rates across sectors over time. We test whether sector differences remain after accounting for year, because both record counts and disclosure rates change strongly over time.</p>
-<p><strong>2. Do loss sizes significantly vary across sectors?</strong></p>
+<p><strong>R2. Do loss sizes significantly vary across sectors?</strong></p>
 <p>Sector is one of the first plausible predictor variables one would use to estimate the loss of a breach. If losses differ systematically by sector, then it is a useful predictor, and the sector mix of the disclosed sample also affects the overall estimate. If they differ little, sector alone predicts loss size poorly, and other characteristics of the incident would be needed.</p>
 <p>For disclosed losses, converted to Swiss francs with the exchange rate of each incident year, we compare amounts across the sectors with enough observations, using medians and a log scale because losses are heavy-tailed. This also tells us whether sector is worth including in the loss-prediction models of our secondary/optional objective.</p>
 <p><strong>3. How far can we trust the typical-loss estimate?</strong></p>
-<p>This is the practical question for anyone who needs to budget for or insure against breach losses, because the only losses we can empiricallyexplore are the ones companies or institutions chose to disclose. Whether the disclosed median is a good estimate depends on how losses go missing: completely at random (MCAR), depending on an observed characteristic such as sector (MAR), or depending on the loss itself (MNAR). The data cannot reveal which applies, because hidden losses are unobserved.</p>
+<p>This is the practical question for anyone who needs to budget for or insure against breach losses, because the only losses we can empirically explore are the ones companies or institutions chose to disclose. Whether the disclosed median is a good estimate depends on how losses go missing: completely at random (MCAR), depending on an observed characteristic such as sector (MAR), or depending on the loss itself (MNAR). The data cannot reveal which applies, because hidden losses are unobserved.</p>
 <p>We will build a simulated population in which every loss is known, hide most of them under each mechanism, and compare the median of the disclosed losses with the true median, with and without reweighting by sector. This will show when disclosed losses can be trusted and when they cannot.</p>
 <p>As a secondary objective and when given ample time, we also consider exploring whether reported losses can be predicted with statistical methods, taking into account the limitations of the data.</p>
 </section>
@@ -2372,7 +2454,7 @@ color: #000000;
 <h1 data-number="2"><span class="header-section-number">2</span> Data</h1>
 <section id="sources" class="level2" data-number="2.1">
 <h2 data-number="2.1" class="anchored" data-anchor-id="sources"><span class="header-section-number">2.1</span> Sources</h2>
-<p>Incident records come from the VERIS Community Database (VCDB), a public database of reported breaches on GitHub (VERIS Community Database, n.d.). We downloaded a fixed version (commit 6f3ef62, 13 November 2026), because the repository is updated regularly and fixing the version keeps our counts reproducible. We use the 10,047 reviewed incidents in the <code>validated</code> folder and leave out the 342 unreviewed ones in <code>submitted</code>. Exchange rates are annual averages from the Swiss National Bank data portal (cube <code>devkua</code>, published 2 November 2026) (Swiss National Bank, n.d.). Verizon’s data breach reports and HIPAA breach reports are planned as external benchmarks for the next stage.</p>
+<p>Incident records come from the VERIS Community Database (VCDB), a public database of reported breaches on GitHub (VERIS Community Database, n.d.). We downloaded a fixed version (commit 6f3ef62, 13 November 2026), because the repository is updated regularly and fixing the version keeps our counts reproducible. We use the 10,047 reviewed incidents in the <code>validated</code> folder and leave out the 342 unreviewed ones in <code>submitted</code>. Exchange rates are annual averages from the Swiss National Bank data portal (cube <code>devkua</code>, published 2 November 2026) (Swiss National Bank, n.d()). Verizon’s data breach reports and HIPAA breach reports are planned as external benchmarks for the next stage.</p>
 </section>
 <section id="preprocessing" class="level2" data-number="2.2">
 <h2 data-number="2.2" class="anchored" data-anchor-id="preprocessing"><span class="header-section-number">2.2</span> Preprocessing</h2>
@@ -2418,7 +2500,7 @@ color: #000000;
 </details>
 </div>
 <p>2.2. The code counts the JSON files in each folder. 10,047 reviewed incidents in validated and 342 unreviewed ones in submitted.</p>
-<div id="794560ea" class="cell" data-execution_count="2">
+<div id="8f51d9f2" class="cell" data-execution_count="2">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> root, dirs, fs <span class="kw">in</span> os.walk(folder):</span>
@@ -2432,7 +2514,7 @@ color: #000000;
 </div>
 </div>
 <p>2.3. This code chunk inspects one file, opens a single incident to find where the year, industry code and loss amount are stored.</p>
-<div id="d79e538c" class="cell" data-execution_count="3">
+<div id="c8460e0e" class="cell" data-execution_count="3">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co">#list the incident files. We use only &quot;validated&quot; (reviewed incidents), not &quot;submitted&quot; (unreviewed)</span></span>
@@ -2455,7 +2537,7 @@ color: #000000;
 </div>
 </div>
 <p>2.4. This code chunk reads all 10,047 incident files and builds one table with a row per incident. It keeps only the incident ID, year, NAICS industry code, loss amount and currency, then derives the 2-digit sector and a disclosure flag, which is true when a loss amount is reported. It prints the table size (10,047 rows), the number of disclosed incidents (324) and a count of the currencies, mostly USD, GBP and EUR, with a few others and many blanks.</p>
-<div id="31e2ab36" class="cell" data-execution_count="4">
+<div id="d327fe3f" class="cell" data-execution_count="4">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co">#read every incident JSON and keep only the fields we need</span></span>
@@ -2506,7 +2588,7 @@ Name: count, dtype: int64</code></pre>
 </div>
 </div>
 <p>2.5. Below is the statiscal summary of the loss amounts. It describes the 324 disclosed amounts in their original currencies and lists the five largest to detect outliers.</p>
-<div id="fd4a6930" class="cell" data-execution_count="5">
+<div id="9bf11c8f" class="cell" data-execution_count="5">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co">#summarize the disclosed loss amounts (original currency) and look at the largest values to check for outliers</span></span>
@@ -2534,7 +2616,7 @@ Name: amount, dtype: float64
 </div>
 </div>
 <p>2.6. This code reads the largest records and prints the notes of the two largest amounts. This is to evaluate whether they are real or data-entry errors.</p>
-<div id="0a3a80f9" class="cell" data-execution_count="6">
+<div id="dc36dd2e" class="cell" data-execution_count="6">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co">#check summary of the largest loss records to judge whether the amounts are real or data-entry errors</span></span>
@@ -2558,7 +2640,7 @@ Name: amount, dtype: float64
 </div>
 </div>
 <p>2.7. This code flags Yahoo record as an outlier.</p>
-<div id="1a9022bc" class="cell" data-execution_count="7">
+<div id="b793bf12" class="cell" data-execution_count="7">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co">#flagging yahoo record: 1 trillion amount contradicts its own notes which is only 1 billion USD</span></span>
@@ -2589,7 +2671,7 @@ Name: amount, dtype: float64</code></pre>
 </div>
 </div>
 <p>2.8. This code maps the 2-digit NAICS sector codes to readable names, merging codes that belong to one sector (e.g. Retail for codes 44 and 45). It also flags the Yahoo record as an outlier.</p>
-<div id="fbed06d7" class="cell" data-execution_count="8">
+<div id="2110aa70" class="cell" data-execution_count="8">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co">#show sector names in words instead of numbers, so easier to inspect</span></span>
@@ -2612,7 +2694,7 @@ Name: amount, dtype: float64</code></pre>
 </details>
 </div>
 <p>2.9. These two code chunks convert each loss to Swiss francs using the SNB annual average exchange rate of the incident year. The SNB publishes rates as CHF per 1 or 100 units, so they are first scaled to CHF per unit. Blank currencies are assumed to be US dollars and flagged. All 324 disclosed amounts are checked, and only the INR record has no rate, so only 323 are successfully converted.</p>
-<div id="a1982e60" class="cell" data-execution_count="9">
+<div id="024e9db5" class="cell" data-execution_count="9">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co">#CURRENCY CONVERSION from the Swiss National Bank site (SNB) using annual average exchange rates</span></span>
@@ -2637,7 +2719,7 @@ Name: amount, dtype: float64</code></pre>
 &quot;1970&quot;;&quot;HUF100&quot;;</code></pre>
 </div>
 </div>
-<div id="e041df35" class="cell" data-execution_count="10">
+<div id="d1594301" class="cell" data-execution_count="10">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="co">#all currencies present except Indian rupees (INR)</span></span>
@@ -2676,7 +2758,7 @@ Name: amount, dtype: float64</code></pre>
 </div>
 </div>
 <p>2.10. This shows usable losses. It defines the 322 valid or usable amounts (converted, without the Yahoo outlier) and checks the effect of assuming USD for blank currencies (CHF 243,996 vs. CHF 231,742).</p>
-<div id="896f3e3c" class="cell" data-execution_count="11">
+<div id="db475d25" class="cell" data-execution_count="11">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Summary of disclosed losses in CHF</span></span>
@@ -2710,7 +2792,7 @@ records with assumed USD: 101</code></pre>
 </div>
 </div>
 <p>2.11. Finally, this code is used to save the cleaned table, one row per incident, in a CSV file that serves as main reference of our statistical analysis.</p>
-<div id="447a1808" class="cell" data-execution_count="12">
+<div id="5cae9e6a" class="cell" data-execution_count="12">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="co">#save cleaned data (one row per incident) to be committed in our git</span></span>
@@ -2892,31 +2974,33 @@ Figure 4: Disclosed losses (CHF, log scale) in the five sectors with at least 1
 <p>Public administration appears more clustered tightly, with most points near 100,000.</p>
 <p>Information (n=20) appears sparse, so we can say its median is uncertain.</p>
 <p><a href="#fig-dots" class="quarto-xref">Figure 4</a>, implies that for our loss model, sector alone is unlikely to predict loss size well. This is consistent with the conservative framing in our draft, and the benchmark against the sector median will probably be hard to beat.</p>
-<section id="analysis" class="level2" data-number="3.1">
-<h2 data-number="3.1" class="anchored" data-anchor-id="analysis"><span class="header-section-number">3.1</span> Analysis</h2>
-<p>In order to address our two principal research questions, we use three statistical methods we deem appropriate, based on the heavy-tailed distribution of our loss amounts, and the binary nature (yes/no) data type of the disclosure variable.</p>
+<section id="methods" class="level2" data-number="3.1">
+<h2 data-number="3.1" class="anchored" data-anchor-id="methods"><span class="header-section-number">3.1</span> Methods</h2>
+<p>To address the first two research questions, we use three statistical methods, chosen for the binary nature of the disclosure variable and the heavy-tailed distribution of the loss amounts:</p>
+<ol type="1">
+<li><strong>Chi-square test of independence</strong> (RQ1): is disclosure associated with sector?</li>
+<li><strong>Logistic regression</strong> (RQ1): does the sector effect remain once incident year is held constant?</li>
+<li><strong>Kruskal-Wallis test</strong> (RQ2): do loss amounts differ across sectors?</li>
+</ol>
+<p>All tests are run at the 5% significance level. RQ3 is addressed in the next phase with the Monte Carlo study.</p>
 </section>
 <section id="is-disclosure-related-to-sector" class="level2" data-number="3.2">
 <h2 data-number="3.2" class="anchored" data-anchor-id="is-disclosure-related-to-sector"><span class="header-section-number">3.2</span> Is disclosure related to sector?</h2>
-<p>A chi-square test of independence compares the observed counts of disclosing and non-disclosing records with the counts we would expect if sector made no difference.</p>
-<div id="cf304ee1" class="cell" data-execution_count="17">
+<p>The exploratory analysis (Figure 2) suggests that disclosure rates vary by sector, but a difference in a plot does not tell us whether it is larger than what chance alone would produce. Since both sector and disclosure are categorical variables, we use Pearson’s chi-square test of independence. It compares the observed counts of disclosing and non-disclosing records with the counts we would expect if sector made no difference, and it does not require normally distributed data.</p>
+<p>Our null hypothesis is that disclosure is independent of sector, so a record is equally likely to report a loss in every sector. The alternative hypothesis is that the two are associated. We keep the ten largest sectors by number of records, so that expected counts stay large enough, and cross-tabulate them against the disclosure flag. For each cell, the expected count under the null hypothesis and the test statistic are</p>
+<p><span class="math display">E_{ij}=\frac{\text{row total}_i\times\text{column total}_j}{N},\qquad \chi^2=\sum_{i,j}\frac{(O_{ij}-E_{ij})^2}{E_{ij}},</span></p>
+<p>where <span class="math inline">O_{ij}</span> is the observed count. With ten sectors and two outcomes, the statistic follows approximately a chi-square distribution with <span class="math inline">(10-1)(2-1)=9</span> degrees of freedom. We compute it with <code>chi2_contingency</code> from <code>scipy</code>.</p>
+<div id="chi-square-test" class="cell" data-execution_count="17">
 <details class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="co">#test independence</span></span>
-<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a><span class="co">#Is disclosure related to sector?</span></span>
-<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a><span class="co">#Chi-square test</span></span>
-<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a><span class="co">#use the top 10 sectors by record count (the same as in the above plot)</span></span>
-<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> scipy.stats <span class="im">import</span> chi2_contingency</span>
-<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a>top<span class="op">=</span>df[<span class="st">&quot;sector_name&quot;</span>].value_counts().head(<span class="dv">10</span>).index</span>
-<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a>sub<span class="op">=</span>df[df[<span class="st">&quot;sector_name&quot;</span>].isin(top)]</span>
-<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a>table<span class="op">=</span>pd.crosstab(sub[<span class="st">&quot;sector_name&quot;</span>], sub[<span class="st">&quot;disclosed&quot;</span>])</span>
-<span id="cb27-11"><a href="#cb27-11" aria-hidden="true" tabindex="-1"></a>chi2, p, dof, expected<span class="op">=</span>chi2_contingency(table)</span>
-<span id="cb27-12"><a href="#cb27-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb27-13"><a href="#cb27-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(table)</span>
-<span id="cb27-14"><a href="#cb27-14" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;chi2=</span><span class="sc">{</span>chi2<span class="sc">:.1f}</span><span class="ss">, df=</span><span class="sc">{</span>dof<span class="sc">}</span><span class="ss">, p=</span><span class="sc">{</span>p<span class="sc">:.2e}</span><span class="ss">&quot;</span>)</span>
-<span id="cb27-15"><a href="#cb27-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;smallest expected count:&quot;</span>, expected.<span class="bu">min</span>().<span class="bu">round</span>(<span class="dv">1</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="co">#use the top 10 sectors by record count (the same as in Figure 2)</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>top<span class="op">=</span>df[<span class="st">&quot;sector_name&quot;</span>].value_counts().head(<span class="dv">10</span>).index</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>sub<span class="op">=</span>df[df[<span class="st">&quot;sector_name&quot;</span>].isin(top)]</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>table<span class="op">=</span>pd.crosstab(sub[<span class="st">&quot;sector_name&quot;</span>], sub[<span class="st">&quot;disclosed&quot;</span>])</span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>chi2, p, dof, expected<span class="op">=</span>chi2_contingency(table)</span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(table)</span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;chi2=</span><span class="sc">{</span>chi2<span class="sc">:.1f}</span><span class="ss">, df=</span><span class="sc">{</span>dof<span class="sc">}</span><span class="ss">, p=</span><span class="sc">{</span>p<span class="sc">:.2e}</span><span class="ss">&quot;</span>)</span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;smallest expected count:&quot;</span>, expected.<span class="bu">min</span>().<span class="bu">round</span>(<span class="dv">1</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code>disclosed              False  True 
@@ -2935,42 +3019,24 @@ chi2=74.9, df=9, p=1.68e-12
 smallest expected count: 6.4</code></pre>
 </div>
 </div>
-<p>Based on the results, the test shows that disclosure differs significantly across the ten largest sectors. The smallest expected count is 6.4, which is above the usual minimum of 5, so the test is valid.</p>
-<p>The differences between sectors are very unlikely to be random. It doesn’t say which sectors differ, so we constructed the confidence interval plot (Finance and Retail high, Education, Public administration and Health care low).</p>
-<p>This also ignores year. Records and disclosure rates both change a lot over time, so the sector gap could partly be an effect of year. Hence, to check the variables sector and year, we employed logistics regression.</p>
-<div id="dd382e52" class="cell" data-execution_count="18">
+<p>The test rejects the null hypothesis (<span class="math inline">\chi^2 = 74.9</span>, df = 9, p &lt; 0.001): disclosure differs significantly across the ten largest sectors. The smallest expected count is 6.4, above the usual minimum of 5, so the test is valid. For example, Finance &amp; insurance has 61 disclosing records, against about 27 expected under independence (<span class="math inline">893 \times 284 / 9{,}242</span>).</p>
+<p><strong>Limitations.</strong> The test does not say which sectors differ, so we read this from the confidence intervals in Figure 2 (Finance &amp; insurance and Retail high; Education, Public administration and Health care low). It does not establish causality either. It also ignores year: records and disclosure rates both change strongly over time (Figure 3), so the sector gap could partly be an effect of year. We therefore turn to a logistic regression.</p>
+</section>
+<section id="does-sector-still-matter-once-year-is-accounted-for" class="level2" data-number="3.3">
+<h2 data-number="3.3" class="anchored" data-anchor-id="does-sector-still-matter-once-year-is-accounted-for"><span class="header-section-number">3.3</span> Does sector still matter once year is accounted for?</h2>
+<p>The chi-square test shows an association between sector and disclosure, but it does not account for time. Because disclosure is a binary outcome, we use a logistic regression, which models a probability between 0 and 1 (unlike ordinary least squares) and lets us include sector and year at the same time. For record <span class="math inline">i</span>, with <span class="math inline">p_i</span> the probability of disclosing a loss, the model is</p>
+<p><span class="math display">\log\frac{p_i}{1-p_i}=\beta_0+\beta_{\text{sector}(i)}+\beta_{\text{year}}\,\text{year}_i .</span></p>
+<p>The dependent variable equals 1 when a record has a loss amount and 0 otherwise. Sector is a categorical variable with Health care as the reference category, as it is the largest sector (2,458 records), and year is a numerical variable that enters as a straight line. We use the ten largest sectors, which gives 9,242 records, all with a known incident year. The parameters are estimated by maximum likelihood with <code>statsmodels</code>. Exponentiating a coefficient gives an odds ratio: a value above 1 means higher odds of disclosure than Health care in the same year, and a value below 1 means lower odds. For each coefficient, the null hypothesis is that it equals zero, that is, an odds ratio of 1. We ignore the intercept, which is the log-odds at year 0.</p>
+<div id="logistic-regression" class="cell" data-execution_count="18">
 <details class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Does sector still matter after accounting for year?</span></span>
-<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a><span class="co">#logistics regression</span></span>
-<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a><span class="co">#records with missing year are dropped.</span></span>
-<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a><span class="co">#Reference sector: health care</span></span>
-<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a><span class="co">#interpretation</span></span>
-<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a><span class="co">#Finance records have about 2.7 times the odds of disclosing a loss compared with Health care records from the same year.</span></span>
-<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a><span class="co">#Year: the coefficient is −0.095, so the odds of disclosure fall by about 9% per year (odds ratio 0.91, p &lt; 0.001).</span></span>
-<span id="cb29-10"><a href="#cb29-10" aria-hidden="true" tabindex="-1"></a><span class="co">#A strong trend, but it may partly reflect recent incidents whose losses haven’t been recorded yet.</span></span>
-<span id="cb29-11"><a href="#cb29-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb29-12"><a href="#cb29-12" aria-hidden="true" tabindex="-1"></a><span class="co">#Pseudo R-squared is only 0.039 which is low, but expected when only about 3% of records are positive.</span></span>
-<span id="cb29-13"><a href="#cb29-13" aria-hidden="true" tabindex="-1"></a><span class="co">#It means sector and year explain little of who discloses, so we cannot say the model predicts disclosure well.</span></span>
-<span id="cb29-14"><a href="#cb29-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb29-15"><a href="#cb29-15" aria-hidden="true" tabindex="-1"></a><span class="co">#Education and Public administration look lower in the plot, but they are not significant.</span></span>
-<span id="cb29-16"><a href="#cb29-16" aria-hidden="true" tabindex="-1"></a><span class="co">#Differences from Health care are small and uncertain.</span></span>
-<span id="cb29-17"><a href="#cb29-17" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb29-18"><a href="#cb29-18" aria-hidden="true" tabindex="-1"></a><span class="co">#We ignore the intercept, since it’s the log-odds at year 0.</span></span>
-<span id="cb29-19"><a href="#cb29-19" aria-hidden="true" tabindex="-1"></a><span class="co">#Year is treated as a straight line.</span></span>
-<span id="cb29-20"><a href="#cb29-20" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb29-21"><a href="#cb29-21" aria-hidden="true" tabindex="-1"></a><span class="co">#summary: after controlling for incident year, Finance &amp; insurance (odds ratio = 2.7) and Retail (odds ratio = 2.3) remain significantly more likely to disclose a loss than Health care, while disclosure declines by about 9% per year.</span></span>
-<span id="cb29-22"><a href="#cb29-22" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb29-23"><a href="#cb29-23" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> statsmodels.formula.api <span class="im">as</span> smf</span>
-<span id="cb29-24"><a href="#cb29-24" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb29-25"><a href="#cb29-25" aria-hidden="true" tabindex="-1"></a>m<span class="op">=</span>df[df[<span class="st">&quot;sector_name&quot;</span>].isin(top)].dropna(subset<span class="op">=</span>[<span class="st">&quot;year&quot;</span>]).copy()</span>
-<span id="cb29-26"><a href="#cb29-26" aria-hidden="true" tabindex="-1"></a>m[<span class="st">&quot;disclosed&quot;</span>] <span class="op">=</span> m[<span class="st">&quot;disclosed&quot;</span>].astype(<span class="bu">int</span>)</span>
-<span id="cb29-27"><a href="#cb29-27" aria-hidden="true" tabindex="-1"></a>model<span class="op">=</span>smf.logit(</span>
-<span id="cb29-28"><a href="#cb29-28" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;disclosed ~ C(sector_name, Treatment(&#39;Health care&#39;)) + year&quot;</span>, data<span class="op">=</span>m</span>
-<span id="cb29-29"><a href="#cb29-29" aria-hidden="true" tabindex="-1"></a>).fit()</span>
-<span id="cb29-30"><a href="#cb29-30" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(model.summary())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="co">#records with missing year are dropped; reference sector: Health care</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>m<span class="op">=</span>df[df[<span class="st">&quot;sector_name&quot;</span>].isin(top)].dropna(subset<span class="op">=</span>[<span class="st">&quot;year&quot;</span>]).copy()</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>m[<span class="st">&quot;disclosed&quot;</span>]<span class="op">=</span>m[<span class="st">&quot;disclosed&quot;</span>].astype(<span class="bu">int</span>)</span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>model<span class="op">=</span>smf.logit(</span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;disclosed ~ C(sector_name, Treatment(&#39;Health care&#39;)) + year&quot;</span>, data<span class="op">=</span>m</span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a>).fit()</span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(model.summary())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code>Optimization terminated successfully.
@@ -2982,7 +3048,7 @@ Dep. Variable:              disclosed   No. Observations:                 9242
 Model:                          Logit   Df Residuals:                     9231
 Method:                           MLE   Df Model:                           10
 Date:                Sat, 12 Dec 2026   Pseudo R-squ.:                 0.03881
-Time:                        16:35:59   Log-Likelihood:                -1219.4
+Time:                        17:01:02   Log-Likelihood:                -1219.4
 converged:                       True   LL-Null:                       -1268.6
 Covariance Type:            nonrobust   LLR p-value:                 1.096e-16
 =====================================================================================================================================
@@ -3002,23 +3068,19 @@ year                                                                 -0.0950    
 =====================================================================================================================================</code></pre>
 </div>
 </div>
-<div id="dd9b8659" class="cell" data-execution_count="19">
+<p>The coefficients above are on the log-odds scale, which is hard to read directly. We therefore convert them to odds ratios with 95% confidence intervals.</p>
+<div id="odds-ratios" class="cell" data-execution_count="19">
 <details class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="co">#odds-ratio table</span></span>
-<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a><span class="co">#odds ratios (exp of coefficients) with 95% confidence intervals.</span></span>
-<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb31-6"><a href="#cb31-6" aria-hidden="true" tabindex="-1"></a>ci<span class="op">=</span> model.conf_int()</span>
-<span id="cb31-7"><a href="#cb31-7" aria-hidden="true" tabindex="-1"></a>out<span class="op">=</span> pd.DataFrame({</span>
-<span id="cb31-8"><a href="#cb31-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;odds_ratio&quot;</span>: np.exp(model.params),</span>
-<span id="cb31-9"><a href="#cb31-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;ci_low&quot;</span>: np.exp(ci[<span class="dv">0</span>]),</span>
-<span id="cb31-10"><a href="#cb31-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;ci_high&quot;</span>: np.exp(ci[<span class="dv">1</span>]),</span>
-<span id="cb31-11"><a href="#cb31-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;p&quot;</span>: model.pvalues,</span>
-<span id="cb31-12"><a href="#cb31-12" aria-hidden="true" tabindex="-1"></a>}).<span class="bu">round</span>(<span class="dv">3</span>)</span>
-<span id="cb31-13"><a href="#cb31-13" aria-hidden="true" tabindex="-1"></a>out.index<span class="op">=</span> out.index.<span class="bu">str</span>.replace(<span class="vs">r&quot;C</span><span class="ch">\(</span><span class="vs">sector_name, Treatment</span><span class="ch">\(</span><span class="vs">&#39;Health care&#39;</span><span class="ch">\)\)\[</span><span class="vs">T</span><span class="ch">\.</span><span class="cf">|</span><span class="ch">\]</span><span class="vs">&quot;</span>, <span class="st">&quot;&quot;</span>, regex<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb31-14"><a href="#cb31-14" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(out.drop(<span class="st">&quot;Intercept&quot;</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>ci<span class="op">=</span>model.conf_int()</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>out<span class="op">=</span>pd.DataFrame({</span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;odds_ratio&quot;</span>: np.exp(model.params),</span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;ci_low&quot;</span>: np.exp(ci[<span class="dv">0</span>]),</span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;ci_high&quot;</span>: np.exp(ci[<span class="dv">1</span>]),</span>
+<span id="cb31-6"><a href="#cb31-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;p&quot;</span>: model.pvalues,</span>
+<span id="cb31-7"><a href="#cb31-7" aria-hidden="true" tabindex="-1"></a>}).<span class="bu">round</span>(<span class="dv">3</span>)</span>
+<span id="cb31-8"><a href="#cb31-8" aria-hidden="true" tabindex="-1"></a>out.index<span class="op">=</span>out.index.<span class="bu">str</span>.replace(<span class="vs">r&quot;C</span><span class="ch">\(</span><span class="vs">sector_name, Treatment</span><span class="ch">\(</span><span class="vs">&#39;Health care&#39;</span><span class="ch">\)\)\[</span><span class="vs">T</span><span class="ch">\.</span><span class="cf">|</span><span class="ch">\]</span><span class="vs">&quot;</span>, <span class="st">&quot;&quot;</span>, regex<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb31-9"><a href="#cb31-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(out.drop(<span class="st">&quot;Intercept&quot;</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code>                       odds_ratio  ci_low  ci_high      p
@@ -3034,25 +3096,25 @@ Unknown                     1.590   0.806    3.136  0.181
 year                        0.909   0.881    0.939  0.000</code></pre>
 </div>
 </div>
-<div id="ff2c5c8e" class="cell" data-execution_count="20">
+<p>After controlling for year, Finance &amp; insurance (odds ratio 2.7, 95% CI [1.9, 3.9]) and Retail (odds ratio 2.3, 95% CI [1.5, 3.6]) have significantly higher odds of disclosing a loss than Health care (p &lt; 0.001 for both). The other sectors, including Education (0.66) and Public administration (0.73), are not significantly different from Health care, so their differences are small and uncertain. The sector differences are therefore not explained by incident year alone.</p>
+<p>The coefficient of year is -0.095, an odds ratio of 0.91 (p &lt; 0.001): holding sector constant, each additional year is associated with about 9% lower odds of disclosure. This trend should be interpreted with caution, because recent incidents may not yet have their losses recorded. The pseudo-<span class="math inline">R^2</span> is only 0.039, which is low but expected when only about 3% of records are positive. It means that sector and year explain little of who discloses, so the model describes patterns in disclosure rather than predicting it well.</p>
+<p>Since almost no losses are recorded from 2021 onward, we also refit the model without these incidents.</p>
+<div id="sensitivity-check" class="cell" data-execution_count="20">
 <details class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="co">#sensitivity check-rerun the logistic regression without 2021+ incidents</span></span>
-<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a><span class="co">#almost all of them have no recorded loss</span></span>
-<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a>m2<span class="op">=</span> m[m[<span class="st">&quot;year&quot;</span>] <span class="op">&lt;=</span> <span class="dv">2020</span>]</span>
-<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a>model2<span class="op">=</span> smf.logit(</span>
-<span id="cb33-6"><a href="#cb33-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;disclosed ~ C(sector_name, Treatment(&#39;Health care&#39;)) + year&quot;</span>, data<span class="op">=</span>m2</span>
-<span id="cb33-7"><a href="#cb33-7" aria-hidden="true" tabindex="-1"></a>).fit()</span>
-<span id="cb33-8"><a href="#cb33-8" aria-hidden="true" tabindex="-1"></a>ci2<span class="op">=</span> model2.conf_int()</span>
-<span id="cb33-9"><a href="#cb33-9" aria-hidden="true" tabindex="-1"></a>out2<span class="op">=</span> pd.DataFrame({</span>
-<span id="cb33-10"><a href="#cb33-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;odds_ratio&quot;</span>: np.exp(model2.params),</span>
-<span id="cb33-11"><a href="#cb33-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;ci_low&quot;</span>: np.exp(ci2[<span class="dv">0</span>]),</span>
-<span id="cb33-12"><a href="#cb33-12" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;ci_high&quot;</span>: np.exp(ci2[<span class="dv">1</span>]),</span>
-<span id="cb33-13"><a href="#cb33-13" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;p&quot;</span>: model2.pvalues,</span>
-<span id="cb33-14"><a href="#cb33-14" aria-hidden="true" tabindex="-1"></a>}).<span class="bu">round</span>(<span class="dv">3</span>)</span>
-<span id="cb33-15"><a href="#cb33-15" aria-hidden="true" tabindex="-1"></a>out2.index <span class="op">=</span> out2.index.<span class="bu">str</span>.replace(<span class="vs">r&quot;C</span><span class="ch">\(</span><span class="vs">sector_name, Treatment</span><span class="ch">\(</span><span class="vs">&#39;Health care&#39;</span><span class="ch">\)\)\[</span><span class="vs">T</span><span class="ch">\.</span><span class="cf">|</span><span class="ch">\]</span><span class="vs">&quot;</span>, <span class="st">&quot;&quot;</span>, regex<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb33-16"><a href="#cb33-16" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(out2.drop(<span class="st">&quot;Intercept&quot;</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>m2<span class="op">=</span>m[m[<span class="st">&quot;year&quot;</span>]<span class="op">&lt;=</span><span class="dv">2020</span>]</span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>model2<span class="op">=</span>smf.logit(</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;disclosed ~ C(sector_name, Treatment(&#39;Health care&#39;)) + year&quot;</span>, data<span class="op">=</span>m2</span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a>).fit()</span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a>ci2<span class="op">=</span>model2.conf_int()</span>
+<span id="cb33-6"><a href="#cb33-6" aria-hidden="true" tabindex="-1"></a>out2<span class="op">=</span>pd.DataFrame({</span>
+<span id="cb33-7"><a href="#cb33-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;odds_ratio&quot;</span>: np.exp(model2.params),</span>
+<span id="cb33-8"><a href="#cb33-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;ci_low&quot;</span>: np.exp(ci2[<span class="dv">0</span>]),</span>
+<span id="cb33-9"><a href="#cb33-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;ci_high&quot;</span>: np.exp(ci2[<span class="dv">1</span>]),</span>
+<span id="cb33-10"><a href="#cb33-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;p&quot;</span>: model2.pvalues,</span>
+<span id="cb33-11"><a href="#cb33-11" aria-hidden="true" tabindex="-1"></a>}).<span class="bu">round</span>(<span class="dv">3</span>)</span>
+<span id="cb33-12"><a href="#cb33-12" aria-hidden="true" tabindex="-1"></a>out2.index<span class="op">=</span>out2.index.<span class="bu">str</span>.replace(<span class="vs">r&quot;C</span><span class="ch">\(</span><span class="vs">sector_name, Treatment</span><span class="ch">\(</span><span class="vs">&#39;Health care&#39;</span><span class="ch">\)\)\[</span><span class="vs">T</span><span class="ch">\.</span><span class="cf">|</span><span class="ch">\]</span><span class="vs">&quot;</span>, <span class="st">&quot;&quot;</span>, regex<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb33-13"><a href="#cb33-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(out2.drop(<span class="st">&quot;Intercept&quot;</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code>Optimization terminated successfully.
@@ -3071,22 +3133,20 @@ Unknown                     1.595   0.809    3.145  0.178
 year                        0.941   0.906    0.977  0.002</code></pre>
 </div>
 </div>
-<p>The results are mostly stable, with one change.</p>
-<p>Finance &amp; insurance (odds ratio 2.9) and Retail (odds ratio 2.3) are almost unchanged, so they’re more likely to disclose than Health care.</p>
-<p>Education moved from 0.66 to 1.01. Its low rate most likely came from its many 2021+ records, where nobody has a loss recorded. Without them, it looks like Health care.</p>
-<p>Year is weaker, from 9% to about 6% fewer odds per year (odds ratio 0.94), but still significant. The decline is notable before 2021 too, though smaller.</p>
-<div id="c59fc7b8" class="cell" data-execution_count="21">
+<p>The results are mostly stable, with one change. Finance &amp; insurance (odds ratio 2.9) and Retail (odds ratio 2.3) are almost unchanged, so they are still more likely to disclose than Health care. Education moves from 0.66 to 1.01: its low rate most likely came from its many 2021+ records, where nobody has a loss recorded, and without them it looks like Health care. The year effect is weaker, from about 9% to about 6% fewer odds per year (odds ratio 0.94, p = 0.002), but it remains significant, so the decline is also present before 2021. Finally, we have assumed that the effect of year is linear, and we have not yet tested this assumption.</p>
+</section>
+<section id="do-loss-amounts-differ-across-sectors" class="level2" data-number="3.4">
+<h2 data-number="3.4" class="anchored" data-anchor-id="do-loss-amounts-differ-across-sectors"><span class="header-section-number">3.4</span> Do loss amounts differ across sectors?</h2>
+<p>Having studied which records disclose a loss, we now ask whether the disclosed loss amounts differ across sectors. The exploratory analysis shows strongly right-skewed losses, extreme values and a large spread within each sector (Figures 1 and 4). A conventional analysis of variance compares means and assumes approximately normal data, so it would be dominated by a few very large losses. We therefore use the Kruskal-Wallis test, a rank-based alternative: all amounts are pooled and ranked, and the test compares the average ranks of the sectors.</p>
+<p>The null hypothesis is that the distribution of loss amounts is the same in all sectors, and the alternative is that at least one sector differs. We apply the test to the five sectors with at least 15 usable loss amounts in Swiss francs (Finance &amp; insurance 60, Health care 68, Information 20, Public administration 52 and Retail 27), which gives <span class="math inline">5-1=4</span> degrees of freedom. The conversion to Swiss francs is described in the preprocessing section.</p>
+<div id="kruskal-wallis" class="cell" data-execution_count="21">
 <details class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="co">#we now want to address: Do the medians differ more than chance?</span></span>
-<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a><span class="co"># We employ Kruskal-Wallis, for comparing groups without assuming normal data</span></span>
-<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> scipy.stats <span class="im">import</span> kruskal</span>
-<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a>groups<span class="op">=</span>[u.loc[u[<span class="st">&quot;sector_name&quot;</span>] <span class="op">==</span> s, <span class="st">&quot;amount_chf&quot;</span>] <span class="cf">for</span> s <span class="kw">in</span> keep]</span>
-<span id="cb35-7"><a href="#cb35-7" aria-hidden="true" tabindex="-1"></a>stat,p<span class="op">=</span>kruskal(<span class="op">*</span>groups)</span>
-<span id="cb35-8"><a href="#cb35-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;H=</span><span class="sc">{</span>stat<span class="sc">:.1f}</span><span class="ss">, df=</span><span class="sc">{</span><span class="bu">len</span>(groups) <span class="op">-</span> <span class="dv">1</span><span class="sc">}</span><span class="ss">, p=</span><span class="sc">{</span>p<span class="sc">:.3f}</span><span class="ss">&quot;</span>)</span>
-<span id="cb35-9"><a href="#cb35-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(u[u[<span class="st">&quot;sector_name&quot;</span>].isin(keep)].groupby(<span class="st">&quot;sector_name&quot;</span>)[<span class="st">&quot;amount_chf&quot;</span>].median().<span class="bu">round</span>())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="co">#do the loss distributions differ across sectors? (rank-based test, no normality assumption)</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>groups<span class="op">=</span>[u.loc[u[<span class="st">&quot;sector_name&quot;</span>]<span class="op">==</span>s, <span class="st">&quot;amount_chf&quot;</span>] <span class="cf">for</span> s <span class="kw">in</span> keep]</span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>stat,p<span class="op">=</span>kruskal(<span class="op">*</span>groups)</span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;H=</span><span class="sc">{</span>stat<span class="sc">:.1f}</span><span class="ss">, df=</span><span class="sc">{</span><span class="bu">len</span>(groups)<span class="op">-</span><span class="dv">1</span><span class="sc">}</span><span class="ss">, p=</span><span class="sc">{</span>p<span class="sc">:.3f}</span><span class="ss">&quot;</span>)</span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(u[u[<span class="st">&quot;sector_name&quot;</span>].isin(keep)].groupby(<span class="st">&quot;sector_name&quot;</span>)[<span class="st">&quot;amount_chf&quot;</span>].median().<span class="bu">round</span>())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code>H=9.9, df=4, p=0.042
@@ -3099,7 +3159,8 @@ Retail                   217034.0
 Name: amount_chf, dtype: float64</code></pre>
 </div>
 </div>
-<p>summary: A Kruskal-Wallis test shows weak evidence that loss amounts differ across the five sectors with at least 15 amounts (H=9.9, df= 4, p=0.042). Medians range from CHF 109,000 (Public administration) to CHF 612,000 (Finance &amp; insurance), but the spread within each sector is much larger than the gaps between them.</p>
+<p>The test gives <span class="math inline">H = 9.9</span> with 4 degrees of freedom and p = 0.042. At the 5% level we reject the null hypothesis, but the p-value is close to the threshold, so the evidence that loss amounts differ across sectors is weak. Median losses range from about CHF 109,000 in Public administration to CHF 612,000 in Finance &amp; insurance, yet the spread within each sector is much larger than the gaps between the medians (Figure 4). Sector alone therefore carries limited information about the size of an individual loss.</p>
+<p><strong>Limitations.</strong> The test does not say which sectors differ. This would require pairwise post-hoc comparisons (for example Dunn’s test) with a correction for multiple testing. It also compares whole rank distributions rather than testing directly whether medians are equal. Most importantly, it uses only the records with a usable loss amount, so the results cannot be generalised to all data breaches. This is the question we address with the Monte Carlo study in the next phase.</p>
 </section>
 </section>
 <section id="conclusion" class="level1" data-number="4">
