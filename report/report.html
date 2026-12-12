@@ -2462,7 +2462,7 @@ window.Quarto = {
 <h1 data-number="3"><span class="header-section-number">3</span> Data</h1>
 <section id="sources" class="level2" data-number="3.1">
 <h2 data-number="3.1" class="anchored" data-anchor-id="sources"><span class="header-section-number">3.1</span> Sources</h2>
-<p>Incident records come from the VERIS Community Database (VCDB), a public database of reported breaches on GitHub (VERIS Community Database, n.d.). We downloaded a fixed version (commit 6f3ef62, 13 November 2026), because the repository is updated regularly and fixing the version keeps our counts reproducible. We use the 10,047 reviewed incidents in the <code>validated</code> folder and leave out the 342 unreviewed ones in <code>submitted</code>. Exchange rates are annual averages from the Swiss National Bank data portal (cube <code>devkua</code>, published 2 November 2026) (Swiss National Bank, n.d()). Verizon’s data breach reports and HIPAA breach reports are planned as external benchmarks for the next stage.</p>
+<p>Incident records come from the VERIS Community Database (VCDB), a public database of reported breaches on GitHub <span class="citation" data-cites="vcdb">(<a href="#ref-vcdb" role="doc-biblioref"><strong>vcdb?</strong></a>)</span>. We downloaded a fixed version (commit 6f3ef62, 13 November 2026), because the repository is updated regularly and fixing the version keeps our counts reproducible. We use the 10,047 reviewed incidents in the <code>validated</code> folder and leave out the 342 unreviewed ones in <code>submitted</code>. Exchange rates are annual averages from the Swiss National Bank data portal (cube <code>devkua</code>, published 2 November 2026) <span class="citation" data-cites="snb">(<a href="#ref-snb" role="doc-biblioref"><strong>snb?</strong></a>)</span>. Verizon’s data breach reports and HIPAA breach reports are planned as external benchmarks for the next stage.</p>
 </section>
 <section id="preprocessing" class="level2" data-number="3.2">
 <h2 data-number="3.2" class="anchored" data-anchor-id="preprocessing"><span class="header-section-number">3.2</span> Preprocessing</h2>
@@ -2508,7 +2508,7 @@ window.Quarto = {
 </details>
 </div>
 <p>2.2. The code counts the JSON files in each folder. 10,047 reviewed incidents in validated and 342 unreviewed ones in submitted.</p>
-<div id="34cec389" class="cell" data-execution_count="2">
+<div id="581a9006" class="cell" data-execution_count="2">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> root, dirs, fs <span class="kw">in</span> os.walk(folder):</span>
@@ -2522,7 +2522,7 @@ window.Quarto = {
 </div>
 </div>
 <p>2.3. This code chunk inspects one file, opens a single incident to find where the year, industry code and loss amount are stored.</p>
-<div id="1907be54" class="cell" data-execution_count="3">
+<div id="935fdf4d" class="cell" data-execution_count="3">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co">#list the incident files. We use only &quot;validated&quot; (reviewed incidents), not &quot;submitted&quot; (unreviewed)</span></span>
@@ -2545,7 +2545,7 @@ window.Quarto = {
 </div>
 </div>
 <p>2.4. This code chunk reads all 10,047 incident files and builds one table with a row per incident. It keeps only the incident ID, year, NAICS industry code, loss amount and currency, then derives the 2-digit sector and a disclosure flag, which is true when a loss amount is reported. It prints the table size (10,047 rows), the number of disclosed incidents (324) and a count of the currencies, mostly USD, GBP and EUR, with a few others and many blanks.</p>
-<div id="4f0e9d51" class="cell" data-execution_count="4">
+<div id="2eda40b8" class="cell" data-execution_count="4">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co">#read every incident JSON and keep only the fields we need</span></span>
@@ -2596,7 +2596,7 @@ Name: count, dtype: int64</code></pre>
 </div>
 </div>
 <p>2.5. Below is the statiscal summary of the loss amounts. It describes the 324 disclosed amounts in their original currencies and lists the five largest to detect outliers.</p>
-<div id="1e680590" class="cell" data-execution_count="5">
+<div id="23973a8d" class="cell" data-execution_count="5">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co">#summarize the disclosed loss amounts (original currency) and look at the largest values to check for outliers</span></span>
@@ -2624,7 +2624,7 @@ Name: amount, dtype: float64
 </div>
 </div>
 <p>2.6. This code reads the largest records and prints the notes of the two largest amounts. This is to evaluate whether they are real or data-entry errors.</p>
-<div id="df9d292b" class="cell" data-execution_count="6">
+<div id="74c95f09" class="cell" data-execution_count="6">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co">#check summary of the largest loss records to judge whether the amounts are real or data-entry errors</span></span>
@@ -2648,7 +2648,7 @@ Name: amount, dtype: float64
 </div>
 </div>
 <p>2.7. This code flags Yahoo record as an outlier.</p>
-<div id="853453d2" class="cell" data-execution_count="7">
+<div id="1e7dc379" class="cell" data-execution_count="7">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co">#flagging yahoo record: 1 trillion amount contradicts its own notes which is only 1 billion USD</span></span>
@@ -2679,7 +2679,7 @@ Name: amount, dtype: float64</code></pre>
 </div>
 </div>
 <p>2.8. This code maps the 2-digit NAICS sector codes to readable names, merging codes that belong to one sector (e.g. Retail for codes 44 and 45). It also flags the Yahoo record as an outlier.</p>
-<div id="c624ec49" class="cell" data-execution_count="8">
+<div id="8de72843" class="cell" data-execution_count="8">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co">#show sector names in words instead of numbers, so easier to inspect</span></span>
@@ -2702,7 +2702,7 @@ Name: amount, dtype: float64</code></pre>
 </details>
 </div>
 <p>2.9. These two code chunks convert each loss to Swiss francs using the SNB annual average exchange rate of the incident year. The SNB publishes rates as CHF per 1 or 100 units, so they are first scaled to CHF per unit. Blank currencies are assumed to be US dollars and flagged. All 324 disclosed amounts are checked, and only the INR record has no rate, so only 323 are successfully converted.</p>
-<div id="90dea169" class="cell" data-execution_count="9">
+<div id="d1f16311" class="cell" data-execution_count="9">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co">#CURRENCY CONVERSION from the Swiss National Bank site (SNB) using annual average exchange rates</span></span>
@@ -2727,7 +2727,7 @@ Name: amount, dtype: float64</code></pre>
 &quot;1970&quot;;&quot;HUF100&quot;;</code></pre>
 </div>
 </div>
-<div id="eb4881d4" class="cell" data-execution_count="10">
+<div id="c17aecf7" class="cell" data-execution_count="10">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="co">#all currencies present except Indian rupees (INR)</span></span>
@@ -2766,7 +2766,7 @@ Name: amount, dtype: float64</code></pre>
 </div>
 </div>
 <p>2.10. This shows usable losses. It defines the 322 valid or usable amounts (converted, without the Yahoo outlier) and checks the effect of assuming USD for blank currencies (CHF 243,996 vs. CHF 231,742).</p>
-<div id="78ef5af2" class="cell" data-execution_count="11">
+<div id="b879ae07" class="cell" data-execution_count="11">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Summary of disclosed losses in CHF</span></span>
@@ -2800,7 +2800,7 @@ records with assumed USD: 101</code></pre>
 </div>
 </div>
 <p>2.11. Finally, this code is used to save the cleaned table, one row per incident, in a CSV file that serves as main reference of our statistical analysis.</p>
-<div id="4fec50e2" class="cell" data-execution_count="12">
+<div id="be687c88" class="cell" data-execution_count="12">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="co">#save cleaned data (one row per incident) to be committed in our git</span></span>
@@ -3059,7 +3059,7 @@ Dep. Variable:              disclosed   No. Observations:                 9242
 Model:                          Logit   Df Residuals:                     9231
 Method:                           MLE   Df Model:                           10
 Date:                Sat, 12 Dec 2026   Pseudo R-squ.:                 0.03881
-Time:                        17:28:16   Log-Likelihood:                -1219.4
+Time:                        17:42:57   Log-Likelihood:                -1219.4
 converged:                       True   LL-Null:                       -1268.6
 Covariance Type:            nonrobust   LLR p-value:                 1.096e-16
 =====================================================================================================================================
