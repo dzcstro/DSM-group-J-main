@@ -64,4 +64,5 @@ execute:
 {{< include sections/_data.qmd >}}
 {{< include sections/_eda.qmd >}}
 {{< include sections/_analysis.qmd >}}
+{{< include sections/_simulation.qmd >}}
 {{< include sections/_conclusion.qmd >}}
