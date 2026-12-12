@@ -63,7 +63,27 @@ div.sourceCode
 @media screen {
 pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
 }
-</style>
+
+div.csl-bib-body { }
+div.csl-entry {
+clear: both;
+margin-bottom: 0em;
+}
+.hanging-indent div.csl-entry {
+margin-left:2em;
+text-indent:-2em;
+}
+div.csl-left-margin {
+min-width:2em;
+float:left;
+}
+div.csl-right-inline {
+margin-left:2em;
+padding-left:1em;
+}
+div.csl-indent {
+margin-left: 2em;
+}</style>
 
 
 <script>/*!
@@ -2389,7 +2409,6 @@ window.Quarto = {
   <ul class="collapse">
   <li><a href="#progress-report" id="toc-progress-report" class="nav-link" data-scroll-target="#progress-report"><span class="header-section-number">6.1</span> Progress report</a></li>
   </ul></li>
-  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
   </ul>
 <div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="report.pdf"><i class="bi bi-file-pdf"></i>PDF</a></li><li><a href="report.docx"><i class="bi bi-file-word"></i>MS Word</a></li></ul></div></nav>
 </div>
@@ -2454,15 +2473,15 @@ window.Quarto = {
 </section>
 <section id="related-work" class="level1" data-number="2">
 <h1 data-number="2"><span class="header-section-number">2</span> Related Work</h1>
-<p>Research on cyber risk has extensively examined how losses from data breaches are distributed and what drives their size. A significant body of work focuses on the heavy-tailed nature of these events, in which a few extreme cases dominate the totals. For example, <span class="citation" data-cites="maillart2010">(<a href="#ref-maillart2010" role="doc-biblioref"><strong>maillart2010?</strong></a>)</span> documented heavy-tailed distributions in breach-related cyber risks, and <span class="citation" data-cites="edwards2016">(<a href="#ref-edwards2016" role="doc-biblioref"><strong>edwards2016?</strong></a>)</span> showed that breach size is approximately log-normally distributed, so that the increases which attract media attention can be explained by the tail rather than by a real trend. Further contributions, such as <span class="citation" data-cites="eling2019">(<a href="#ref-eling2019" role="doc-biblioref"><strong>eling2019?</strong></a>)</span>, moved from breach size to actual financial losses recorded in an operational risk database and showed that the number of records exposed is not a reliable stand-in for the cost of a breach, which is why we study monetary losses directly.</p>
-<p>Parallel to this, a second line of research has focused on the quality and availability of loss data. <span class="citation" data-cites="romanosky2016">(<a href="#ref-romanosky2016" role="doc-biblioref"><strong>romanosky2016?</strong></a>)</span> analysed more than 12,000 cyber events and found that the typical incident costs less than USD 200,000, while stressing how little reliable cost data exists. <span class="citation" data-cites="biener2015">(<a href="#ref-biener2015" role="doc-biblioref"><strong>biener2015?</strong></a>)</span> used cyber events from an operational risk database to discuss the insurability of cyber risk, and <span class="citation" data-cites="shevchenko2023">(<a href="#ref-shevchenko2023" role="doc-biblioref"><strong>shevchenko2023?</strong></a>)</span> showed that the frequency and severity of losses depend on the business sector and on the type of cyber threat. Most of these studies rely on proprietary or insurer-sourced databases. The Verizon Data Breach Investigations Report <span class="citation" data-cites="verizon2026">(<a href="#ref-verizon2026" role="doc-biblioref"><strong>verizon2026?</strong></a>)</span> pools incidents from many contributors using the VERIS vocabulary, and the VERIS Community Database that we use <span class="citation" data-cites="vcdb">(<a href="#ref-vcdb" role="doc-biblioref"><strong>vcdb?</strong></a>)</span> is its public counterpart.</p>
-<p>More recent work on disclosure and missing data provides the statistical framework for interpreting such thin loss samples. <span class="citation" data-cites="romanosky2011">(<a href="#ref-romanosky2011" role="doc-biblioref"><strong>romanosky2011?</strong></a>)</span> studied US breach notification laws and found that they modestly reduced identity theft, although such duties concern the breach itself rather than its</p>
+<p>Research on cyber risk has extensively examined how losses from data breaches are distributed and what drives their size. A significant body of work focuses on the heavy-tailed nature of these events, in which a few extreme cases dominate the totals. For example, <span class="citation" data-cites="maillart2010">Maillart &amp; Sornette (<a href="#ref-maillart2010" role="doc-biblioref">2010</a>)</span> documented heavy-tailed distributions in breach-related cyber risks, and <span class="citation" data-cites="edwards2016">Edwards et al. (<a href="#ref-edwards2016" role="doc-biblioref">2016</a>)</span> showed that breach size is approximately log-normally distributed, so that the increases which attract media attention can be explained by the tail rather than by a real trend. Further contributions, such as <span class="citation" data-cites="eling2019">Eling &amp; Wirfs (<a href="#ref-eling2019" role="doc-biblioref">2019</a>)</span>, moved from breach size to actual financial losses recorded in an operational risk database and showed that the number of records exposed is not a reliable stand-in for the cost of a breach, which is why we study monetary losses directly.</p>
+<p>Parallel to this, a second line of research has focused on the quality and availability of loss data. <span class="citation" data-cites="romanosky2016">Romanosky (<a href="#ref-romanosky2016" role="doc-biblioref">2016</a>)</span> analysed more than 12,000 cyber events and found that the typical incident costs less than USD 200,000, while stressing how little reliable cost data exists. <span class="citation" data-cites="biener2015">Biener et al. (<a href="#ref-biener2015" role="doc-biblioref">2015</a>)</span> used cyber events from an operational risk database to discuss the insurability of cyber risk, and <span class="citation" data-cites="shevchenko2023">Shevchenko et al. (<a href="#ref-shevchenko2023" role="doc-biblioref">2023</a>)</span> showed that the frequency and severity of losses depend on the business sector and on the type of cyber threat. Most of these studies rely on proprietary or insurer-sourced databases. The Verizon Data Breach Investigations Report <span class="citation" data-cites="verizon2026">(<a href="#ref-verizon2026" role="doc-biblioref">Verizon, 2026</a>)</span> pools incidents from many contributors using the VERIS vocabulary, and the VERIS Community Database that we use <span class="citation" data-cites="vcdb">(<a href="#ref-vcdb" role="doc-biblioref">VERIS Community Database, n.d.</a>)</span> is its public counterpart.</p>
+<p>More recent work on disclosure and missing data provides the statistical framework for interpreting such thin loss samples. <span class="citation" data-cites="romanosky2011">Romanosky et al. (<a href="#ref-romanosky2011" role="doc-biblioref">2011</a>)</span> studied US breach notification laws and found that they modestly reduced identity theft, although such duties concern the breach itself rather than its</p>
 </section>
 <section id="data" class="level1" data-number="3">
 <h1 data-number="3"><span class="header-section-number">3</span> Data</h1>
 <section id="sources" class="level2" data-number="3.1">
 <h2 data-number="3.1" class="anchored" data-anchor-id="sources"><span class="header-section-number">3.1</span> Sources</h2>
-<p>Incident records come from the VERIS Community Database (VCDB), a public database of reported breaches on GitHub <span class="citation" data-cites="vcdb">(<a href="#ref-vcdb" role="doc-biblioref"><strong>vcdb?</strong></a>)</span>. We downloaded a fixed version (commit 6f3ef62, 13 November 2026), because the repository is updated regularly and fixing the version keeps our counts reproducible. We use the 10,047 reviewed incidents in the <code>validated</code> folder and leave out the 342 unreviewed ones in <code>submitted</code>. Exchange rates are annual averages from the Swiss National Bank data portal (cube <code>devkua</code>, published 2 November 2026) <span class="citation" data-cites="snb">(<a href="#ref-snb" role="doc-biblioref"><strong>snb?</strong></a>)</span>. Verizon’s data breach reports and HIPAA breach reports are planned as external benchmarks for the next stage.</p>
+<p>Incident records come from the VERIS Community Database (VCDB), a public database of reported breaches on GitHub <span class="citation" data-cites="vcdb">(<a href="#ref-vcdb" role="doc-biblioref">VERIS Community Database, n.d.</a>)</span>. We downloaded a fixed version (commit 6f3ef62, 13 November 2026), because the repository is updated regularly and fixing the version keeps our counts reproducible. We use the 10,047 reviewed incidents in the <code>validated</code> folder and leave out the 342 unreviewed ones in <code>submitted</code>. Exchange rates are annual averages from the Swiss National Bank data portal (cube <code>devkua</code>, published 2 November 2026) <span class="citation" data-cites="snb">(<a href="#ref-snb" role="doc-biblioref">Swiss National Bank, n.d.</a>)</span>. Verizon’s data breach reports and HIPAA breach reports are planned as external benchmarks for the next stage.</p>
 </section>
 <section id="preprocessing" class="level2" data-number="3.2">
 <h2 data-number="3.2" class="anchored" data-anchor-id="preprocessing"><span class="header-section-number">3.2</span> Preprocessing</h2>
@@ -2508,7 +2527,7 @@ window.Quarto = {
 </details>
 </div>
 <p>2.2. The code counts the JSON files in each folder. 10,047 reviewed incidents in validated and 342 unreviewed ones in submitted.</p>
-<div id="581a9006" class="cell" data-execution_count="2">
+<div id="6276508a" class="cell" data-execution_count="2">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> root, dirs, fs <span class="kw">in</span> os.walk(folder):</span>
@@ -2522,7 +2541,7 @@ window.Quarto = {
 </div>
 </div>
 <p>2.3. This code chunk inspects one file, opens a single incident to find where the year, industry code and loss amount are stored.</p>
-<div id="935fdf4d" class="cell" data-execution_count="3">
+<div id="9dbb6cd5" class="cell" data-execution_count="3">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co">#list the incident files. We use only &quot;validated&quot; (reviewed incidents), not &quot;submitted&quot; (unreviewed)</span></span>
@@ -2545,7 +2564,7 @@ window.Quarto = {
 </div>
 </div>
 <p>2.4. This code chunk reads all 10,047 incident files and builds one table with a row per incident. It keeps only the incident ID, year, NAICS industry code, loss amount and currency, then derives the 2-digit sector and a disclosure flag, which is true when a loss amount is reported. It prints the table size (10,047 rows), the number of disclosed incidents (324) and a count of the currencies, mostly USD, GBP and EUR, with a few others and many blanks.</p>
-<div id="2eda40b8" class="cell" data-execution_count="4">
+<div id="07b4a862" class="cell" data-execution_count="4">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co">#read every incident JSON and keep only the fields we need</span></span>
@@ -2596,7 +2615,7 @@ Name: count, dtype: int64</code></pre>
 </div>
 </div>
 <p>2.5. Below is the statiscal summary of the loss amounts. It describes the 324 disclosed amounts in their original currencies and lists the five largest to detect outliers.</p>
-<div id="23973a8d" class="cell" data-execution_count="5">
+<div id="280c1123" class="cell" data-execution_count="5">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co">#summarize the disclosed loss amounts (original currency) and look at the largest values to check for outliers</span></span>
@@ -2624,7 +2643,7 @@ Name: amount, dtype: float64
 </div>
 </div>
 <p>2.6. This code reads the largest records and prints the notes of the two largest amounts. This is to evaluate whether they are real or data-entry errors.</p>
-<div id="74c95f09" class="cell" data-execution_count="6">
+<div id="fcbc236e" class="cell" data-execution_count="6">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co">#check summary of the largest loss records to judge whether the amounts are real or data-entry errors</span></span>
@@ -2648,7 +2667,7 @@ Name: amount, dtype: float64
 </div>
 </div>
 <p>2.7. This code flags Yahoo record as an outlier.</p>
-<div id="1e7dc379" class="cell" data-execution_count="7">
+<div id="cc829a7d" class="cell" data-execution_count="7">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co">#flagging yahoo record: 1 trillion amount contradicts its own notes which is only 1 billion USD</span></span>
@@ -2679,7 +2698,7 @@ Name: amount, dtype: float64</code></pre>
 </div>
 </div>
 <p>2.8. This code maps the 2-digit NAICS sector codes to readable names, merging codes that belong to one sector (e.g. Retail for codes 44 and 45). It also flags the Yahoo record as an outlier.</p>
-<div id="8de72843" class="cell" data-execution_count="8">
+<div id="fde746db" class="cell" data-execution_count="8">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co">#show sector names in words instead of numbers, so easier to inspect</span></span>
@@ -2702,7 +2721,7 @@ Name: amount, dtype: float64</code></pre>
 </details>
 </div>
 <p>2.9. These two code chunks convert each loss to Swiss francs using the SNB annual average exchange rate of the incident year. The SNB publishes rates as CHF per 1 or 100 units, so they are first scaled to CHF per unit. Blank currencies are assumed to be US dollars and flagged. All 324 disclosed amounts are checked, and only the INR record has no rate, so only 323 are successfully converted.</p>
-<div id="d1f16311" class="cell" data-execution_count="9">
+<div id="b6631f1b" class="cell" data-execution_count="9">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co">#CURRENCY CONVERSION from the Swiss National Bank site (SNB) using annual average exchange rates</span></span>
@@ -2727,7 +2746,7 @@ Name: amount, dtype: float64</code></pre>
 &quot;1970&quot;;&quot;HUF100&quot;;</code></pre>
 </div>
 </div>
-<div id="c17aecf7" class="cell" data-execution_count="10">
+<div id="80c7c913" class="cell" data-execution_count="10">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="co">#all currencies present except Indian rupees (INR)</span></span>
@@ -2766,7 +2785,7 @@ Name: amount, dtype: float64</code></pre>
 </div>
 </div>
 <p>2.10. This shows usable losses. It defines the 322 valid or usable amounts (converted, without the Yahoo outlier) and checks the effect of assuming USD for blank currencies (CHF 243,996 vs. CHF 231,742).</p>
-<div id="b879ae07" class="cell" data-execution_count="11">
+<div id="63065931" class="cell" data-execution_count="11">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Summary of disclosed losses in CHF</span></span>
@@ -2800,7 +2819,7 @@ records with assumed USD: 101</code></pre>
 </div>
 </div>
 <p>2.11. Finally, this code is used to save the cleaned table, one row per incident, in a CSV file that serves as main reference of our statistical analysis.</p>
-<div id="be687c88" class="cell" data-execution_count="12">
+<div id="6d27c1ee" class="cell" data-execution_count="12">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="co">#save cleaned data (one row per incident) to be committed in our git</span></span>
@@ -3059,7 +3078,7 @@ Dep. Variable:              disclosed   No. Observations:                 9242
 Model:                          Logit   Df Residuals:                     9231
 Method:                           MLE   Df Model:                           10
 Date:                Sat, 12 Dec 2026   Pseudo R-squ.:                 0.03881
-Time:                        17:42:57   Log-Likelihood:                -1219.4
+Time:                        17:51:57   Log-Likelihood:                -1219.4
 converged:                       True   LL-Null:                       -1268.6
 Covariance Type:            nonrobust   LLR p-value:                 1.096e-16
 =====================================================================================================================================
@@ -3184,18 +3203,44 @@ Name: amount_chf, dtype: float64</code></pre>
 <li><p><strong>Loss sizes.</strong> Losses are heavy-tailed and roughly lognormal on a log scale. Differences in median loss between the five sectors with enough amounts are only weakly supported (Kruskal-Wallis, p = 0.042) and are small compared with the spread inside each sector.</p></li>
 <li><p><strong>Next course of actions.</strong> In the next phase of this project, we investigate how far the median of the disclosed losses can be trusted as an estimate of the median loss across all breaches. Because undisclosed losses are unobserved, they cannot be examined directly. Hence we will employ a Monte Carlo simulation: we will generate an artificial population in which every loss is known, remove approximately 97% of the observations under three different missing-data mechanisms (e.g. MCAR, MNAR, and MAR), and compare the median of the remaining losses with the true median. To make the results reflect typical behaviour instead of just a single draw, each mechanism will be repeated for at least 1,000 simulated scenarios.</p></li>
 </ul>
-</section>
-</section>
-<section id="references" class="level1 unnumbered">
-<h1 class="unnumbered">References</h1>
-<p>Swiss National Bank. (n.d.). <em>Exchange rates: Annual averages</em>. Retrieved <a href="https://data.snb.ch/en/topics/ziredev/cube/devkua" class="uri">https://data.snb.ch/en/topics/ziredev/cube/devkua</a></p>
-<p>VERIS Community Database. (n.d.). <em>VERIS community database (VCDB)</em>. Retrieved <a href="https://github.com/vz-risk/VCDB" class="uri">https://github.com/vz-risk/VCDB</a></p>
-<p>Rubin, D. B. (1976). Inference and missing data. <em>Biometrika</em>, <em>63</em>(3), 581–592. <a href="https://doi.org/10.1093/biomet/63.3.581" class="uri">https://doi.org/10.1093/biomet/63.3.581</a></p>
 <!-- -->
 
+
+</section>
 </section>
 
-</main>
+<div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" role="doc-bibliography" id="quarto-bibliography"><h2 class="anchored quarto-appendix-heading">References</h2><div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" data-line-spacing="2" role="list">
+<div id="ref-biener2015" class="csl-entry" role="listitem">
+Biener, C., Eling, M., &amp; Wirfs, J. H. (2015). Insurability of cyber risk: An empirical analysis. <em>The Geneva Papers on Risk and Insurance — Issues and Practice</em>, <em>40</em>, 131–158. <a href="https://doi.org/10.1057/gpp.2014.19">https://doi.org/10.1057/gpp.2014.19</a>
+</div>
+<div id="ref-edwards2016" class="csl-entry" role="listitem">
+Edwards, B., Hofmeyr, S., &amp; Forrest, S. (2016). Hype and heavy tails: A closer look at data breaches. <em>Journal of Cybersecurity</em>, <em>2</em>(1), 3–14. <a href="https://doi.org/10.1093/cybsec/tyw003">https://doi.org/10.1093/cybsec/tyw003</a>
+</div>
+<div id="ref-eling2019" class="csl-entry" role="listitem">
+Eling, M., &amp; Wirfs, J. (2019). What are the actual costs of cyber risk events? <em>European Journal of Operational Research</em>, <em>272</em>(3), 1109–1119. <a href="https://doi.org/10.1016/j.ejor.2018.07.021">https://doi.org/10.1016/j.ejor.2018.07.021</a>
+</div>
+<div id="ref-maillart2010" class="csl-entry" role="listitem">
+Maillart, T., &amp; Sornette, D. (2010). Heavy-tailed distribution of cyber-risks. <em>The European Physical Journal B</em>, <em>75</em>, 357–364. <a href="https://doi.org/10.1140/epjb/e2010-00120-8">https://doi.org/10.1140/epjb/e2010-00120-8</a>
+</div>
+<div id="ref-romanosky2016" class="csl-entry" role="listitem">
+Romanosky, S. (2016). Examining the costs and causes of cyber incidents. <em>Journal of Cybersecurity</em>, <em>2</em>(2), 121–135. <a href="https://doi.org/10.1093/cybsec/tyw001">https://doi.org/10.1093/cybsec/tyw001</a>
+</div>
+<div id="ref-romanosky2011" class="csl-entry" role="listitem">
+Romanosky, S., Telang, R., &amp; Acquisti, A. (2011). Do data breach disclosure laws reduce identity theft? <em>Journal of Policy Analysis and Management</em>, <em>30</em>(2), 256–286. <a href="https://doi.org/10.1002/pam.20567">https://doi.org/10.1002/pam.20567</a>
+</div>
+<div id="ref-shevchenko2023" class="csl-entry" role="listitem">
+Shevchenko, P. V., Jang, J., Malavasi, M., Peters, G. W., Sofronov, G., &amp; Trück, S. (2023). The nature of losses from cyber-related events: Risk categories and business sectors. <em>Journal of Cybersecurity</em>, <em>9</em>(1), tyac016. <a href="https://doi.org/10.1093/cybsec/tyac016">https://doi.org/10.1093/cybsec/tyac016</a>
+</div>
+<div id="ref-snb" class="csl-entry" role="listitem">
+Swiss National Bank. (n.d.). <em>Exchange rates: Annual averages</em>. Retrieved <a href="https://data.snb.ch/en/topics/ziredev/cube/devkua">https://data.snb.ch/en/topics/ziredev/cube/devkua</a>
+</div>
+<div id="ref-vcdb" class="csl-entry" role="listitem">
+VERIS Community Database. (n.d.). <em><span>VERIS Community Database (VCDB)</span></em>. Retrieved <a href="https://github.com/vz-risk/VCDB">https://github.com/vz-risk/VCDB</a>
+</div>
+<div id="ref-verizon2026" class="csl-entry" role="listitem">
+Verizon. (2026). <em>2026 <span>Data Breach Investigations Report</span></em>. Verizon. <a href="https://www.verizon.com/business/resources/reports/dbir/">https://www.verizon.com/business/resources/reports/dbir/</a>
+</div>
+</div></section></div></main>
 <!-- /main column -->
 <script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
@@ -3790,15 +3835,7 @@ Name: amount_chf, dtype: float64</code></pre>
 <span id="cb37-64"><a href="#cb37-64" aria-hidden="true" tabindex="-1"></a>{{&lt; include sections/_data.qmd &gt;}}</span>
 <span id="cb37-65"><a href="#cb37-65" aria-hidden="true" tabindex="-1"></a>{{&lt; include sections/_eda.qmd &gt;}}</span>
 <span id="cb37-66"><a href="#cb37-66" aria-hidden="true" tabindex="-1"></a>{{&lt; include sections/_analysis.qmd &gt;}}</span>
-<span id="cb37-67"><a href="#cb37-67" aria-hidden="true" tabindex="-1"></a>{{&lt; include sections/_conclusion.qmd &gt;}}</span>
-<span id="cb37-68"><a href="#cb37-68" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb37-69"><a href="#cb37-69" aria-hidden="true" tabindex="-1"></a><span class="fu"># References {.unnumbered}</span></span>
-<span id="cb37-70"><a href="#cb37-70" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb37-71"><a href="#cb37-71" aria-hidden="true" tabindex="-1"></a>Swiss National Bank. (n.d.). *Exchange rates: Annual averages*. Retrieved <span class="ot">&lt;https://data.snb.ch/en/topics/ziredev/cube/devkua&gt;</span></span>
-<span id="cb37-72"><a href="#cb37-72" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb37-73"><a href="#cb37-73" aria-hidden="true" tabindex="-1"></a>VERIS Community Database. (n.d.). *VERIS community database (VCDB)*. Retrieved <span class="ot">&lt;https://github.com/vz-risk/VCDB&gt;</span></span>
-<span id="cb37-74"><a href="#cb37-74" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb37-75"><a href="#cb37-75" aria-hidden="true" tabindex="-1"></a>Rubin, D. B. (1976). Inference and missing data. *Biometrika*, *63*(3), 581–592. <span class="ot">&lt;https://doi.org/10.1093/biomet/63.3.581&gt;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal><i class="bi"></i></button></div>
+<span id="cb37-67"><a href="#cb37-67" aria-hidden="true" tabindex="-1"></a>{{&lt; include sections/_conclusion.qmd &gt;}}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 
