@@ -63,26 +63,7 @@ div.sourceCode
 @media screen {
 pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
 }
-
-div.csl-bib-body { }
-div.csl-entry {
-clear: both;
-}
-.hanging-indent div.csl-entry {
-margin-left:2em;
-text-indent:-2em;
-}
-div.csl-left-margin {
-min-width:2em;
-float:left;
-}
-div.csl-right-inline {
-margin-left:2em;
-padding-left:1em;
-}
-div.csl-indent {
-margin-left: 2em;
-}</style>
+</style>
 
 
 <script>/*!
@@ -2291,7 +2272,7 @@ color: #000000;
   <div>
     <div class="abstract">
       <div class="block-title">Abstract</div>
-      <p>This is the abstract of the report. It should be a short summary of the project, the data, the analysis and the results. It should be concise and to the point. It should not be longer than 250 words.</p>
+      <p>The abstract of the report will be provided upon completion of the project.</p>
     </div>
   </div>
   
@@ -2437,7 +2418,7 @@ color: #000000;
 </details>
 </div>
 <p>2.2. The code counts the JSON files in each folder. 10,047 reviewed incidents in validated and 342 unreviewed ones in submitted.</p>
-<div id="50711597" class="cell" data-execution_count="2">
+<div id="794560ea" class="cell" data-execution_count="2">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> root, dirs, fs <span class="kw">in</span> os.walk(folder):</span>
@@ -2451,7 +2432,7 @@ color: #000000;
 </div>
 </div>
 <p>2.3. This code chunk inspects one file, opens a single incident to find where the year, industry code and loss amount are stored.</p>
-<div id="731bd48a" class="cell" data-execution_count="3">
+<div id="d79e538c" class="cell" data-execution_count="3">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co">#list the incident files. We use only &quot;validated&quot; (reviewed incidents), not &quot;submitted&quot; (unreviewed)</span></span>
@@ -2474,7 +2455,7 @@ color: #000000;
 </div>
 </div>
 <p>2.4. This code chunk reads all 10,047 incident files and builds one table with a row per incident. It keeps only the incident ID, year, NAICS industry code, loss amount and currency, then derives the 2-digit sector and a disclosure flag, which is true when a loss amount is reported. It prints the table size (10,047 rows), the number of disclosed incidents (324) and a count of the currencies, mostly USD, GBP and EUR, with a few others and many blanks.</p>
-<div id="51777415" class="cell" data-execution_count="4">
+<div id="31e2ab36" class="cell" data-execution_count="4">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co">#read every incident JSON and keep only the fields we need</span></span>
@@ -2525,7 +2506,7 @@ Name: count, dtype: int64</code></pre>
 </div>
 </div>
 <p>2.5. Below is the statiscal summary of the loss amounts. It describes the 324 disclosed amounts in their original currencies and lists the five largest to detect outliers.</p>
-<div id="c7dceb56" class="cell" data-execution_count="5">
+<div id="fd4a6930" class="cell" data-execution_count="5">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co">#summarize the disclosed loss amounts (original currency) and look at the largest values to check for outliers</span></span>
@@ -2553,7 +2534,7 @@ Name: amount, dtype: float64
 </div>
 </div>
 <p>2.6. This code reads the largest records and prints the notes of the two largest amounts. This is to evaluate whether they are real or data-entry errors.</p>
-<div id="adbd6c76" class="cell" data-execution_count="6">
+<div id="0a3a80f9" class="cell" data-execution_count="6">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co">#check summary of the largest loss records to judge whether the amounts are real or data-entry errors</span></span>
@@ -2577,7 +2558,7 @@ Name: amount, dtype: float64
 </div>
 </div>
 <p>2.7. This code flags Yahoo record as an outlier.</p>
-<div id="9ebe7333" class="cell" data-execution_count="7">
+<div id="1a9022bc" class="cell" data-execution_count="7">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co">#flagging yahoo record: 1 trillion amount contradicts its own notes which is only 1 billion USD</span></span>
@@ -2608,7 +2589,7 @@ Name: amount, dtype: float64</code></pre>
 </div>
 </div>
 <p>2.8. This code maps the 2-digit NAICS sector codes to readable names, merging codes that belong to one sector (e.g. Retail for codes 44 and 45). It also flags the Yahoo record as an outlier.</p>
-<div id="22c1465c" class="cell" data-execution_count="8">
+<div id="fbed06d7" class="cell" data-execution_count="8">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co">#show sector names in words instead of numbers, so easier to inspect</span></span>
@@ -2631,7 +2612,7 @@ Name: amount, dtype: float64</code></pre>
 </details>
 </div>
 <p>2.9. These two code chunks convert each loss to Swiss francs using the SNB annual average exchange rate of the incident year. The SNB publishes rates as CHF per 1 or 100 units, so they are first scaled to CHF per unit. Blank currencies are assumed to be US dollars and flagged. All 324 disclosed amounts are checked, and only the INR record has no rate, so only 323 are successfully converted.</p>
-<div id="cadc87da" class="cell" data-execution_count="9">
+<div id="a1982e60" class="cell" data-execution_count="9">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co">#CURRENCY CONVERSION from the Swiss National Bank site (SNB) using annual average exchange rates</span></span>
@@ -2656,7 +2637,7 @@ Name: amount, dtype: float64</code></pre>
 &quot;1970&quot;;&quot;HUF100&quot;;</code></pre>
 </div>
 </div>
-<div id="acd8f0ae" class="cell" data-execution_count="10">
+<div id="e041df35" class="cell" data-execution_count="10">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="co">#all currencies present except Indian rupees (INR)</span></span>
@@ -2695,7 +2676,7 @@ Name: amount, dtype: float64</code></pre>
 </div>
 </div>
 <p>2.10. This shows usable losses. It defines the 322 valid or usable amounts (converted, without the Yahoo outlier) and checks the effect of assuming USD for blank currencies (CHF 243,996 vs. CHF 231,742).</p>
-<div id="4aafdf06" class="cell" data-execution_count="11">
+<div id="896f3e3c" class="cell" data-execution_count="11">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Summary of disclosed losses in CHF</span></span>
@@ -2729,7 +2710,7 @@ records with assumed USD: 101</code></pre>
 </div>
 </div>
 <p>2.11. Finally, this code is used to save the cleaned table, one row per incident, in a CSV file that serves as main reference of our statistical analysis.</p>
-<div id="9f8c9508" class="cell" data-execution_count="12">
+<div id="447a1808" class="cell" data-execution_count="12">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="co">#save cleaned data (one row per incident) to be committed in our git</span></span>
@@ -2918,7 +2899,7 @@ Figure 4: Disclosed losses (CHF, log scale) in the five sectors with at least 1
 <section id="is-disclosure-related-to-sector" class="level2" data-number="3.2">
 <h2 data-number="3.2" class="anchored" data-anchor-id="is-disclosure-related-to-sector"><span class="header-section-number">3.2</span> Is disclosure related to sector?</h2>
 <p>A chi-square test of independence compares the observed counts of disclosing and non-disclosing records with the counts we would expect if sector made no difference.</p>
-<div id="9ecf1404" class="cell" data-execution_count="17">
+<div id="cf304ee1" class="cell" data-execution_count="17">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="co">#test independence</span></span>
@@ -2957,7 +2938,7 @@ smallest expected count: 6.4</code></pre>
 <p>Based on the results, the test shows that disclosure differs significantly across the ten largest sectors. The smallest expected count is 6.4, which is above the usual minimum of 5, so the test is valid.</p>
 <p>The differences between sectors are very unlikely to be random. It doesn’t say which sectors differ, so we constructed the confidence interval plot (Finance and Retail high, Education, Public administration and Health care low).</p>
 <p>This also ignores year. Records and disclosure rates both change a lot over time, so the sector gap could partly be an effect of year. Hence, to check the variables sector and year, we employed logistics regression.</p>
-<div id="21a4f6b9" class="cell" data-execution_count="18">
+<div id="dd382e52" class="cell" data-execution_count="18">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Does sector still matter after accounting for year?</span></span>
@@ -3001,7 +2982,7 @@ Dep. Variable:              disclosed   No. Observations:                 9242
 Model:                          Logit   Df Residuals:                     9231
 Method:                           MLE   Df Model:                           10
 Date:                Sat, 12 Dec 2026   Pseudo R-squ.:                 0.03881
-Time:                        16:27:41   Log-Likelihood:                -1219.4
+Time:                        16:35:59   Log-Likelihood:                -1219.4
 converged:                       True   LL-Null:                       -1268.6
 Covariance Type:            nonrobust   LLR p-value:                 1.096e-16
 =====================================================================================================================================
@@ -3021,7 +3002,7 @@ year                                                                 -0.0950    
 =====================================================================================================================================</code></pre>
 </div>
 </div>
-<div id="85f55336" class="cell" data-execution_count="19">
+<div id="dd9b8659" class="cell" data-execution_count="19">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="co">#odds-ratio table</span></span>
@@ -3053,7 +3034,7 @@ Unknown                     1.590   0.806    3.136  0.181
 year                        0.909   0.881    0.939  0.000</code></pre>
 </div>
 </div>
-<div id="220f75dd" class="cell" data-execution_count="20">
+<div id="ff2c5c8e" class="cell" data-execution_count="20">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="co">#sensitivity check-rerun the logistic regression without 2021+ incidents</span></span>
@@ -3094,7 +3075,7 @@ year                        0.941   0.906    0.977  0.002</code></pre>
 <p>Finance &amp; insurance (odds ratio 2.9) and Retail (odds ratio 2.3) are almost unchanged, so they’re more likely to disclose than Health care.</p>
 <p>Education moved from 0.66 to 1.01. Its low rate most likely came from its many 2021+ records, where nobody has a loss recorded. Without them, it looks like Health care.</p>
 <p>Year is weaker, from 9% to about 6% fewer odds per year (odds ratio 0.94), but still significant. The decline is notable before 2021 too, though smaller.</p>
-<div id="f330db95" class="cell" data-execution_count="21">
+<div id="c59fc7b8" class="cell" data-execution_count="21">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="co">#we now want to address: Do the medians differ more than chance?</span></span>
@@ -3135,11 +3116,9 @@ Name: amount_chf, dtype: float64</code></pre>
 </section>
 <section id="references" class="level1 unnumbered">
 <h1 class="unnumbered">References</h1>
-<div id="refs" role="list">
 <p>Swiss National Bank. (n.d.). <em>Exchange rates: Annual averages</em>. Retrieved <a href="https://data.snb.ch/en/topics/ziredev/cube/devkua" class="uri">https://data.snb.ch/en/topics/ziredev/cube/devkua</a></p>
 <p>VERIS Community Database. (n.d.). <em>VERIS community database (VCDB)</em>. Retrieved <a href="https://github.com/vz-risk/VCDB" class="uri">https://github.com/vz-risk/VCDB</a></p>
 <p>Rubin, D. B. (1976). Inference and missing data. <em>Biometrika</em>, <em>63</em>(3), 581–592. <a href="https://doi.org/10.1093/biomet/63.3.581" class="uri">https://doi.org/10.1093/biomet/63.3.581</a></p>
-</div>
 <!-- -->
 
 </section>
@@ -3727,7 +3706,7 @@ Name: amount_chf, dtype: float64</code></pre>
 <span id="cb37-52"><a href="#cb37-52" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb37-53"><a href="#cb37-53" aria-hidden="true" tabindex="-1"></a><span class="an">jupyter:</span><span class="co"> python3</span></span>
 <span id="cb37-54"><a href="#cb37-54" aria-hidden="true" tabindex="-1"></a><span class="an">abstract:</span><span class="co"> |</span></span>
-<span id="cb37-55"><a href="#cb37-55" aria-hidden="true" tabindex="-1"></a><span class="co">  This is the abstract of the report. It should be a short summary of the project, the data, the analysis and the results. It should be concise and to the point. It should not be longer than 250 words.</span></span>
+<span id="cb37-55"><a href="#cb37-55" aria-hidden="true" tabindex="-1"></a><span class="co"> The abstract of the report will be provided upon completion of the project.</span></span>
 <span id="cb37-56"><a href="#cb37-56" aria-hidden="true" tabindex="-1"></a><span class="an">execute:</span><span class="co"> </span></span>
 <span id="cb37-57"><a href="#cb37-57" aria-hidden="true" tabindex="-1"></a><span class="co">  warning: false</span></span>
 <span id="cb37-58"><a href="#cb37-58" aria-hidden="true" tabindex="-1"></a><span class="co">  # Note: echo setting is controlled per-format above (HTML, PDF, DOCX)</span></span>
@@ -3743,13 +3722,11 @@ Name: amount_chf, dtype: float64</code></pre>
 <span id="cb37-68"><a href="#cb37-68" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb37-69"><a href="#cb37-69" aria-hidden="true" tabindex="-1"></a><span class="fu"># References {.unnumbered}</span></span>
 <span id="cb37-70"><a href="#cb37-70" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb37-71"><a href="#cb37-71" aria-hidden="true" tabindex="-1"></a>::: {#refs}</span>
-<span id="cb37-72"><a href="#cb37-72" aria-hidden="true" tabindex="-1"></a>Swiss National Bank. (n.d.). *Exchange rates: Annual averages*. Retrieved <span class="ot">&lt;https://data.snb.ch/en/topics/ziredev/cube/devkua&gt;</span></span>
-<span id="cb37-73"><a href="#cb37-73" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb37-74"><a href="#cb37-74" aria-hidden="true" tabindex="-1"></a>VERIS Community Database. (n.d.). *VERIS community database (VCDB)*. Retrieved <span class="ot">&lt;https://github.com/vz-risk/VCDB&gt;</span></span>
-<span id="cb37-75"><a href="#cb37-75" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb37-76"><a href="#cb37-76" aria-hidden="true" tabindex="-1"></a>Rubin, D. B. (1976). Inference and missing data. *Biometrika*, *63*(3), 581--592. <span class="ot">&lt;https://doi.org/10.1093/biomet/63.3.581&gt;</span></span>
-<span id="cb37-77"><a href="#cb37-77" aria-hidden="true" tabindex="-1"></a>:::</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal><i class="bi"></i></button></div>
+<span id="cb37-71"><a href="#cb37-71" aria-hidden="true" tabindex="-1"></a>Swiss National Bank. (n.d.). *Exchange rates: Annual averages*. Retrieved <span class="ot">&lt;https://data.snb.ch/en/topics/ziredev/cube/devkua&gt;</span></span>
+<span id="cb37-72"><a href="#cb37-72" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-73"><a href="#cb37-73" aria-hidden="true" tabindex="-1"></a>VERIS Community Database. (n.d.). *VERIS community database (VCDB)*. Retrieved <span class="ot">&lt;https://github.com/vz-risk/VCDB&gt;</span></span>
+<span id="cb37-74"><a href="#cb37-74" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-75"><a href="#cb37-75" aria-hidden="true" tabindex="-1"></a>Rubin, D. B. (1976). Inference and missing data. *Biometrika*, *63*(3), 581–592. <span class="ot">&lt;https://doi.org/10.1093/biomet/63.3.581&gt;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 
