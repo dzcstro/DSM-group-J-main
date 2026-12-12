@@ -1,3 +1,5 @@
+# Statistical Analysis
+
 ## Methods
 
 To address the first two research questions, we use three statistical methods, chosen for the binary nature of the disclosure variable and the heavy-tailed distribution of the loss amounts:
