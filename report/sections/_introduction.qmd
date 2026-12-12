@@ -1,6 +1,6 @@
 # Introduction
 
-## Background of initial proposal
+## Background and Motivation
 
 Our initial proposal aimed to address two principal questions:
 
@@ -70,3 +70,11 @@ This is the practical question for anyone who needs to budget for or insure agai
 We will build a simulated population in which every loss is known, hide most of them under each mechanism, and compare the median of the disclosed losses with the true median, with and without reweighting by sector. This will show when disclosed losses can be trusted and when they cannot.
 
 As a secondary objective and when given ample time, we also consider exploring whether reported losses can be predicted with statistical methods, taking into account the limitations of the data.
+
+# Related Work
+
+Research on cyber risk has extensively examined how losses from data breaches are distributed and what drives their size. A significant body of work focuses on the heavy-tailed nature of these events, in which a few extreme cases dominate the totals. For example, @maillart2010 documented heavy-tailed distributions in breach-related cyber risks, and @edwards2016 showed that breach size is approximately log-normally distributed, so that the increases which attract media attention can be explained by the tail rather than by a real trend. Further contributions, such as @eling2019, moved from breach size to actual financial losses recorded in an operational risk database and showed that the number of records exposed is not a reliable stand-in for the cost of a breach, which is why we study monetary losses directly.
+
+Parallel to this, a second line of research has focused on the quality and availability of loss data. @romanosky2016 analysed more than 12,000 cyber events and found that the typical incident costs less than USD 200,000, while stressing how little reliable cost data exists. @biener2015 used cyber events from an operational risk database to discuss the insurability of cyber risk, and @shevchenko2023 showed that the frequency and severity of losses depend on the business sector and on the type of cyber threat. Most of these studies rely on proprietary or insurer-sourced databases. The Verizon Data Breach Investigations Report [@verizon2026] pools incidents from many contributors using the VERIS vocabulary, and the VERIS Community Database that we use [@vcdb] is its public counterpart.
+
+More recent work on disclosure and missing data provides the statistical framework for interpreting such thin loss samples. @romanosky2011 studied US breach notification laws and found that they modestly reduced identity theft, although such duties concern the breach itself rather than its
