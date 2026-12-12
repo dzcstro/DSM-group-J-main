@@ -70,39 +70,9 @@ execute:
 # References {.unnumbered}
 
 ::: {#refs}
+Swiss National Bank. (n.d.). *Exchange rates: Annual averages*. Retrieved <https://data.snb.ch/en/topics/ziredev/cube/devkua>
+
+VERIS Community Database. (n.d.). *VERIS community database (VCDB)*. Retrieved <https://github.com/vz-risk/VCDB>
+
+Rubin, D. B. (1976). Inference and missing data. *Biometrika*, *63*(3), 581--592. <https://doi.org/10.1093/biomet/63.3.581>
 :::
-
-# Appendices {.unnumbered}
-
-::: {.callout-note}
-## What Goes in Appendices?
-
-**Appendices = supplementary material** that supports but isn't essential to your main story.
-
-**Include in appendices:**
-
-- **Additional plots and visualizations** that provide extra detail but don't fit the main narrative flow
-- **Alternative visualizations** of the same data (e.g., different plot types)
-- **Exploratory plots** that informed your analysis but aren't central to your findings
-- **Full code listings** for complex analyses
-- **Extended statistical tables** with detailed results
-- **Technical details** about data processing steps
-- **Sensitivity analyses** or robustness checks
-- **Data dictionaries** with detailed variable descriptions
-
-**What to Keep in Main Report:**
-
-- **Key visualizations** that directly answer your research questions
-- **Essential plots** for understanding your methodology
-- **Critical results** that support your conclusions
-- **Main findings** that tell your data story
-
-**Remember:** Main report should be self-contained. Reference appendices when needed: "See @sec-appendix-plots for additional plots."
-:::
-
-
-### Appendix A: Additional Exploratory Plots {#sec-appendix-plots}
-
-### Appendix B: Complete Code Listings {#sec-appendix-code}
-
-### Appendix C: Supplementary Tables {#sec-appendix-tables}
