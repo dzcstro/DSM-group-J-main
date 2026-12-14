@@ -1,168 +1,73 @@
 # Data
 
-## Sources
+## Source and Acquisition
 
-Incident records come from the VERIS Community Database (VCDB), a public database of reported breaches on GitHub [@vcdb]. We downloaded a fixed version (commit 6f3ef62, 13 November 2026), because the repository is updated regularly and fixing the version keeps our counts reproducible. We use the 10,047 reviewed incidents in the `validated` folder and leave out the 342 unreviewed ones in `submitted`. Exchange rates are annual averages from the Swiss National Bank data portal (cube `devkua`, published 2 November 2026) [@snb]. Verizon's data breach reports and HIPAA breach reports are planned as external benchmarks for the next stage.
+Our primary data source is the VERIS Community Database (VCDB) [@vcdb], a publicly accessible repository of documented security incidents and data breaches available on GitHub and maintained by Verizon's RISK team. The database contains individual incident records stored in JSON format, one file per incident, and structured according to the Vocabulary for Event Recording and Incident Sharing (VERIS) framework; volunteers code publicly reported incidents into this format. Our analysis focuses exclusively on the 10,047 reviewed incident records contained in the `data/json/validated` directory. The 342 unreviewed records contained in the `data/json/submitted` directory are excluded to maintain greater consistency in data quality. The original dataset is publicly available at <https://github.com/vz-risk/VCDB>.
+
+Because the repository is updated regularly, we use a fixed version of the repository, corresponding to commit `6f3ef62` (downloaded on 13 November 2026), to ensure reproducibility. The code chunk below downloads the ZIP archive of that commit through GitHub's archive URL (rather than with `git clone`) into `data/raw/`, and skips the download if the file is already on disk, so that everyone works with the same data. The raw folder is not committed to our repository, because the code regenerates it. We read the raw JSON files instead of the published CSV, which has 2,683 mostly one-hot columns, so that we only take the variables we need, which keeps our analysis transparent. For this reason, our counts differ from those in the proposal (10,596 incidents and 337 losses), which came from an earlier CSV.
+
+Exchange rates are annual averages from the Swiss National Bank data portal (cube `devkua`, published 2 November 2026) [@snb]. The file is stored in `data/processed/`.
+
+```{python}
+#| label: download
+# Download the VCDB repository at a fixed commit (skipped if already on disk).
+COMMIT = "6f3ef6245b412320ab78dd081b5394032b794cc5"
+ZIP_PATH = f"{RAW_DIR}/VCDB-{COMMIT[:7]}.zip"
+if not os.path.exists(ZIP_PATH):
+    url = f"https://github.com/vz-risk/VCDB/archive/{COMMIT}.zip"
+    urllib.request.urlretrieve(url, ZIP_PATH)
+
+archive = zipfile.ZipFile(ZIP_PATH)
+validated = [n for n in archive.namelist()
+             if "/data/json/validated/" in n and n.endswith(".json")]
+submitted = [n for n in archive.namelist()
+             if "/data/json/submitted/" in n and n.endswith(".json")]
+print(f"validated: {len(validated):,} incidents | submitted (not used): {len(submitted):,}")
+```
+
+## Variables
+
+Upon inspection of the JSON files, we only kept the fields we deem necessary. @tbl-dict lists the variables we keep or derive; all other VERIS fields are left out.
+
+| Variable | Source field in the JSON | Type | Description |
+|---|---|---|---|
+| `incident_id` | `incident_id` | text | Unique key |
+| `year` | `timeline.incident.year` | integer | Year of the incident |
+| `naics` | `victim.industry` | code | NAICS industry code of the victim |
+| `sector_name` | derived from `naics` | category | Two-digit NAICS sector, merged where one sector spans several codes (e.g. Retail = 44, 45) |
+| `amount`, `currency` | `impact.overall_amount`, `impact.iso_currency_code` | numeric, text | Loss in the original currency |
+| `disclosed` | derived | binary | 1 if an overall loss amount is present. The column keeps the name from our earlier phases; in the text we call such a loss *reported* |
+| `amount_chf` | derived | numeric | Loss converted at the SNB annual average rate of the incident year |
+| `outlier_error` | derived | binary | 1 for the one amount we treat as a data-entry error (see below) |
+| `usable` | derived | binary | Converted to CHF and not flagged as an entry error |
+
+: Data dictionary. {#tbl-dict}
 
 ## Preprocessing
 
-Each incident is a unique JSON file. Upon inspection, we only kept the fields we deem necessary: incident ID, year, NAICS industry code, loss amount, and loss currency. From the NAICS code we derived the two-digit sector and gave it a readable name, merging codes that belong to one sector (e.g. Retail for codes 44 and 45). We then created a disclosure flag, which is true when a record has a loss amount (impact.overall_amount). Finally, we converted all losses to Swiss francs (CHF) using the Swiss National Bank (SNB)'s average exchange rate of each incident year.
-
-Once all these procedures were executed, we found that 324 of the 10,047 records (3.2%) report a loss, and that out of 324, 322 loss amounts are usable, with a median of approximately CHF 244,000.
-
-## Challenges
-
-**Mixed and missing currencies.** Losses are recorded in several currencies. To make them comparable and homogeneous, we converted them with the SNB rates. The SNB files did not contain rates for Indian rupees (INR) , hence we opted to exclude it for now.
-
-Also, 101 of the 322 usable amounts have missing currencies. To address this dilemma, we simply assumed they are in US dollars and kept a flag, so we could check the effect. The median is CHF 243,996 with these amounts and CHF 231,742 without them, a difference of about 5%, so the assumption on missing currencies matters little.
-
-**Disclosure falls over time.** Almost no losses are recorded for incidents from 2021 onward, which may reflect losses not yet recorded and not true non-disclosure. Hence we include year in our disclosure model and check that the conclusions hold when incidents from 2021 onward are excluded.
-
-**A wide raw format.** The CSV of VCDB has 2,683 columns, mostly one-hot indicators. Reading the nested JSON files directly let us take only the necessary variables, which keeps our analysis transparent. Additional variables (breach type, error type, data compromise) will be added in the next phase.
-
-**Few loss amounts.** The problem central to our project is thhat only 3.2% of records report a loss. Hence, any model of loss sizes depends on such a small sample, and the results apply to disclosed breaches only. For this reason we are motivated to conduct a missing-data analysis.
-
-**One extreme value.** A single record (Yahoo, 2016) reports a loss of 1 trillion USD. The notes extracted from VCDB remarked that Verizon reportedly asked for a discount of about 1 billion USD, so we suspect the amount is a data-entry error. We flagged and excluded it from the loss-size analysis, but left it uncorrected, because we cannot be sure of the intended value. We still count it as a disclosure. Excluding it from analysis, the mean of the disclosed amounts falls from about 3.1 billion to 15.6 million, while the median stays at 250,000 (in the original currencies). The largest remaining amount, a \$940 million penalty in a trade-secret case, matches its source and was kept. Because losses stay heavily right-skewed, we use medians and log scales throughout our analysis.
-
-## Syntax
-
-Below are the main algorithm used for the preprocessing and cleaning.
-
-2.1. This code chunk downloads the VCDB repository at a fixed commit (skipped if it's already on disk), so everyone works with the same data. All the necessary libraries are also imported.
+Each incident is a separate JSON file. The code chunk below reads all 10,047 incident files and builds one table with a row per incident, keeping only the incident ID, year, NAICS industry code, loss amount and currency. From the NAICS code we derive the two-digit sector and give it a readable name, merging codes that belong to one sector (e.g. Retail for codes 44 and 45). We then create a reporting flag, which is true when a record has a loss amount. The output shows the number of reported losses and the currencies they are recorded in: mostly USD, GBP and EUR, with a few others and many blanks.
 
 ```{python}
-#| label: download-data
-import os, io, json, glob, urllib.request, zipfile
-import numpy as np
-import pandas as pd
-import matplotlib.pyplot as plt
-import seaborn as sns
-import statsmodels.formula.api as smf
-from scipy.stats import chi2_contingency, kruskal
-from statsmodels.stats.proportion import proportion_confint 
-
-#VCDB data: https://github.com/vz-risk/VCDB
-#commit 6f3ef62, downloaded 13 November 2026
-
-commit="6f3ef6245b412320ab78dd081b5394032b794cc5"
-folder=f"../data/raw/VCDB-{commit}"
-
-os.makedirs("../data/raw", exist_ok=True)
-if not os.path.exists(folder):
-    url=f"https://github.com/vz-risk/VCDB/archive/{commit}.zip"
-    data=urllib.request.urlopen(url).read()
-    zipfile.ZipFile(io.BytesIO(data)).extractall("../data/raw")
-```
-
-2.2. The code counts the JSON files in each folder. 10,047 reviewed incidents in validated and 342 unreviewed ones in submitted.
-
-```{python}
-for root, dirs, fs in os.walk(folder):
-    n=sum(f.endswith(".json") for f in fs)
-    if n:print(root, n)
-```
-
-2.3. This code chunk inspects one file, opens a single incident to find where the year, industry code and loss amount are stored.
-
-```{python}
-#list the incident files. We use only "validated" (reviewed incidents), not "submitted" (unreviewed)
-import json, glob
-
-files=glob.glob(f"{folder}/data/json/validated/*.json")
-with open(files[0]) as f:
-    inc=json.load(f)
-
-print(inc.keys())
-print(inc.get("impact"))
-print(inc.get("victim", {}).get("industry"))
-print(inc.get("timeline", {}).get("incident"))
-```
-
-2.4. This code chunk reads all 10,047 incident files and builds one table with a row per incident. It keeps only the incident ID, year, NAICS industry code, loss amount and currency, then derives the 2-digit sector and a disclosure flag, which is true when a loss amount is reported. It prints the table size (10,047 rows), the number of disclosed incidents (324) and a count of the currencies, mostly USD, GBP and EUR, with a few others and many blanks.
-
-```{python}
-#read every incident JSON and keep only the fields we need
-#year, NAICS industry code, loss amount, currency
-#derive the 2-digit sector and a flag for "loss amount disclosed"
-
-import json
-import pandas as pd
-
-rows=[]
-for p in files:
-    with open(p) as f:
-        inc=json.load(f)
-    imp=inc.get("impact", {})
+#| label: extract
+# Step 1: one row per validated incident, keeping only the fields we need.
+rows = []
+for name in validated:
+    inc = json.loads(archive.read(name))
+    impact = inc.get("impact", {}) or {}
     rows.append({
         "incident_id": inc.get("incident_id"),
         "year": inc.get("timeline", {}).get("incident", {}).get("year"),
         "naics": inc.get("victim", {}).get("industry"),
-        "amount": imp.get("overall_amount"),
-        "currency": imp.get("iso_currency_code"),
+        "amount": impact.get("overall_amount"),
+        "currency": impact.get("iso_currency_code"),
     })
+built = pd.DataFrame(rows)
+built["year"] = built["year"].astype("Int64")
 
-df=pd.DataFrame(rows)
-df["sector"]=df["naics"].astype(str).str[:2]
-df["disclosed"]=df["amount"].notna()
-
-print(df.shape)
-print(df["disclosed"].sum())
-print(df["currency"].value_counts(dropna=False))
-```
-
-2.5. Below is the statiscal summary of the loss amounts. It describes the 324 disclosed amounts in their original currencies and lists the five largest to detect outliers.
-
-```{python}
-#summarize the disclosed loss amounts (original currency) and look at the largest values to check for outliers
-
-d=df[df["disclosed"]]
-print(d["amount"].describe())
-print(d.sort_values("amount", ascending=False).head(5)[["incident_id", "year", "amount", "currency"]])
-```
-
-2.6. This code reads the largest records and prints the notes of the two largest amounts. This is to evaluate whether they are real or data-entry errors.
-
-```{python}
-#check summary of the largest loss records to judge whether the amounts are real or data-entry errors
-
-top=d.sort_values("amount", ascending=False).head(2)["incident_id"]
-for p in files:
-    with open(p) as f:
-        inc= json.load(f)
-    if inc["incident_id"] in set(top):
-        print(inc["incident_id"], inc.get("summary"))
-        print(inc.get("impact"))
-        print("---")
-```
-
-2.7. This code flags Yahoo record as an outlier.
-
-```{python}
-#flagging yahoo record: 1 trillion amount contradicts its own notes which is only 1 billion USD
-#we treat it as a data-entry error and exclude it from the main analysis
-
-#As expected, mean dropped from about 3.1 billion to 15.6 million.
-#Median stayed at 250 thousand.
-#mean is still far above the median, so distribution is  highly right-skewed
-
-#to address right-skewness we will use a log scale
-
-yahoo_id="6390A0A5-5990-4F69-B5A4-712D253E7743"
-df["outlier_error"] = df["incident_id"] == yahoo_id
-
-d= df[df["disclosed"] & ~df["outlier_error"]]
-print(d["amount"].describe())
-```
-
-2.8. This code maps the 2-digit NAICS sector codes to readable names, merging codes that belong to one sector (e.g. Retail for codes 44 and 45). It also flags the Yahoo record as an outlier.
-
-```{python}
-#show sector names in words instead of numbers, so easier to inspect
-#NAICS 2-digit sector codes
-#names (the sectors 31-33, 44-45, 48-49 are single sectors split over several codes)
-#"00"=industry unknown
-
-naics_names = {
+# Steps 2-3: two-digit sector with readable names, and the reporting flag.
+# Codes 31-33, 44-45 and 48-49 are single NAICS sectors split over several codes.
+# Codes that are not NAICS sectors (43, 93, 99) keep their raw code as name.
+NAICS_NAMES = {
     "11": "Agriculture", "21": "Mining & oil/gas", "22": "Utilities",
     "23": "Construction", "31": "Manufacturing", "32": "Manufacturing",
     "33": "Manufacturing", "42": "Wholesale", "44": "Retail", "45": "Retail",
@@ -173,83 +78,140 @@ naics_names = {
     "72": "Accommodation & food", "81": "Other services",
     "92": "Public administration", "00": "Unknown",
 }
-df["sector_name"] = df["sector"].map(naics_names).fillna(df["sector"])
+built["sector"] = built["naics"].astype(str).str[:2]
+built["sector_name"] = built["sector"].map(NAICS_NAMES).fillna(built["sector"])
+built["disclosed"] = built["amount"].notna()
+print(f"{len(built):,} incidents, {int(built['disclosed'].sum())} with a reported loss")
+print(built.loc[built["disclosed"], "currency"].value_counts(dropna=False).to_string())
 ```
 
-2.9. These two code chunks convert each loss to Swiss francs using the SNB annual average exchange rate of the incident year. The SNB publishes rates as CHF per 1 or 100 units, so they are first scaled to CHF per unit. Blank currencies are assumed to be US dollars and flagged. All 324 disclosed amounts are checked, and only the INR record has no rate, so only 323 are successfully converted.
+Next, we convert each loss to Swiss francs using the SNB annual average exchange rate of the incident year. The SNB publishes rates as CHF per 1 or per 100 units, so they are first scaled to CHF per unit. Blank currencies are assumed to be US dollars and flagged, so that we can check the effect of this assumption later.
 
 ```{python}
-#CURRENCY CONVERSION from the Swiss National Bank site (SNB) using annual average exchange rates
-#source: https://data.snb.ch/en/topics/ziredev/cube/devkua
-#published 2 November 2026
-#rates in the file are CHF per N units of currency (N = 1 or 100)
-#show the first 10 raw lines of the SNB file to check its layout
-with open("../data/processed/snb-data-devkua-en-all-20261102_1430.csv", encoding="utf-8") as f:
-    for _ in range(10):
-        print(f.readline().rstrip())
-```
-
-```{python}
-#all currencies present except Indian rupees (INR)
-#Note that the 323 still includes the Yahoo record, which we excluded from loss-size analysis
-#Hence, usable count should be 322 instead of 323
-
-
-snb=pd.read_csv("../data/processed/snb-data-devkua-en-all-20261102_1430.csv",
+#| label: convert
+# Step 4: convert to CHF with SNB annual averages (CHF per 1 or 100 units).
+snb = pd.read_csv(f"{PROCESSED_DIR}/snb-data-devkua-en-all-20261102_1430.csv",
                   sep=";", skiprows=3, encoding="utf-8-sig")
 snb["currency"] = snb["D1"].str[:3]
-snb["unit"] = snb["D1"].str[3:].astype(int)
-snb["chf_per_unit"] = snb["Value"] / snb["unit"]
-snb= snb.dropna(subset=["chf_per_unit"]).rename(columns={"Date": "year"})
-snb= snb[["year", "currency", "chf_per_unit"]]
+snb["chf_per_unit"] = snb["Value"] / snb["D1"].str[3:].astype(int)
+snb = (snb.dropna(subset=["chf_per_unit"])
+          .rename(columns={"Date": "year"})[["year", "currency", "chf_per_unit"]])
+snb["year"] = snb["year"].astype("Int64")
 
-#blank currency is assumed to be USD (kept as a flag so the effect can be checked)
-df["currency_assumed"] = df["amount"].notna() & df["currency"].isna()
-df["currency_filled"] = df["currency"].fillna("USD")
+# Blank currencies are assumed to be USD; the flag lets us check the effect.
+built["currency_assumed"] = built["disclosed"] & built["currency"].isna()
+built["currency_filled"] = built["currency"].fillna("USD")
+built = built.merge(snb, left_on=["year", "currency_filled"],
+                    right_on=["year", "currency"], how="left",
+                    suffixes=("", "_snb")).drop(columns="currency_snb")
+built["amount_chf"] = built["amount"] * built["chf_per_unit"]
 
-df["year"] = df["year"].astype("Int64")
-df= df.drop(columns=["chf_per_unit"], errors="ignore")
-df= df.merge(snb, left_on=["year", "currency_filled"],
-              right_on=["year", "currency"], how="left",
-              suffixes=("", "_snb")).drop(columns="currency_snb")
-df["amount_chf"] = df["amount"] * df["chf_per_unit"]
-
-#check: which disclosed losses could not be converted and why
-lost = df[df["disclosed"] & df["amount_chf"].isna()]
-print("disclosed:", df["disclosed"].sum(), "| converted:", df["amount_chf"].notna().sum())
-print(lost[["incident_id", "year", "amount", "currency_filled"]])
+not_converted = built[built["disclosed"] & built["amount_chf"].isna()]
+print("Reported but not converted:")
+print(not_converted[["year", "amount", "currency_filled"]].to_string())
 ```
 
-2.10. This shows usable losses. It defines the 322 valid or usable amounts (converted, without the Yahoo outlier) and checks the effect of assuming USD for blank currencies (CHF 243,996 vs. CHF 231,742).
+All currencies are covered by the SNB file except the Indian rupee (INR), so one reported loss cannot be converted.
+
+Finally, we flag the Yahoo record as a probable data-entry error (see below) and define the usable losses: amounts that could be converted to CHF and are not flagged.
 
 ```{python}
-# Summary of disclosed losses in CHF
-#usable count converted to CHF, and not the Yahoo record outlier
-
-#Note: also check the effect of assuming blank currencies are USD.
-#If the two medians are close, the USD assumption doesn’t matter much.
-
-#Gap of about 5%. So the blank-currency assumption matters little.
-# 101of 322 amounts (about 31%) had no currency, were assumed USD, and excluding them changes the median by only about 5%.
-
-#Numbers to update in our draft:
-
-#usable losses: 322 (initially 326 probably from a different file date/earlier version, 324 for Nov.13).
-#median in CHF: about CHF 244000 (before about 294000).
-#excluded: 1 Yahoo outlier (likely data-entry error), 1 INR record (no SNB rate).
-
-df["usable"]= df["amount_chf"].notna() & ~df["outlier_error"]
-u= df[df["usable"]]
-
-print("usable losses:", len(u))
-print("median CHF, all usable:      ", round(u["amount_chf"].median()))
-print("median CHF, excl. assumed USD:", round(u[~u["currency_assumed"]]["amount_chf"].median()))
-print("records with assumed USD:", u["currency_assumed"].sum())
+#| label: flags
+# Step 5: one probable data-entry error (Yahoo, 2016): USD 1 trillion, whereas the
+# record's own notes mention a discount of about USD 1 billion.
+YAHOO_ID = "6390A0A5-5990-4F69-B5A4-712D253E7743"
+built["outlier_error"] = built["incident_id"] == YAHOO_ID
+built["usable"] = built["amount_chf"].notna() & ~built["outlier_error"]
+print(f"usable losses: {int(built['usable'].sum())}")
 ```
 
-2.11. Finally, this code is used to save the cleaned table, one row per incident, in a CSV file that serves as main reference of our statistical analysis.
+The cleaned table, with one row per incident, is committed to our group repository as `data/processed/vcdb_clean.csv`. Every later step, including the Monte Carlo study and its companion notebook `notebooks/MonteCarloCode.ipynb`, reads that file. The code chunk below checks that rebuilding the table from the pinned archive gives exactly the same records as the committed file. Only the row order differs, because the order in which files are listed differs between computers. We analyse the committed file so that the simulation, which assigns sectors by row, gives the same numbers here and in the notebook.
 
 ```{python}
-#save cleaned data (one row per incident) to be committed in our git
-df.to_csv("../data/processed/vcdb_clean.csv", index=False)
+#| label: verify
+# Compare the rebuild with the committed file, ignoring row order.
+df = pd.read_csv(f"{PROCESSED_DIR}/vcdb_clean.csv", dtype={"naics": str})
+COLS = ["incident_id", "year", "naics", "amount", "currency", "sector_name",
+        "disclosed", "outlier_error", "usable", "amount_chf"]
+
+
+def canonical(d):
+    d = d[COLS].copy()
+    d["year"] = d["year"].astype(int)
+    d["naics"] = d["naics"].astype(str)
+    d["currency"] = d["currency"].fillna("")
+    d["amount"] = d["amount"].astype(float)
+    d["amount_chf"] = d["amount_chf"].astype(float).round(2)
+    return d.sort_values(COLS[:5]).reset_index(drop=True)
+
+
+same = canonical(built).equals(canonical(df))
+print("Rebuild identical to the committed file:", same)
+assert same, "The committed vcdb_clean.csv differs from the rebuild; re-run the cleaning."
+
+df["reported"] = df["disclosed"]          # the reporting flag, under the name used in the text
+n_inc = len(df)
+n_rep = int(df["reported"].sum())
+```
+
+## Data Quality Issues
+
+```{python}
+#| label: quality
+u = df[df["usable"]].copy()
+u["log_loss"] = np.log(u["amount_chf"])
+n_use = len(u)
+med_chf = u["amount_chf"].median()
+med_known_ccy = u.loc[~u["currency_assumed"], "amount_chf"].median()
+n_assumed = int(u["currency_assumed"].sum())
+
+# Sensitivity 1: keep Yahoo, corrected to USD 1 billion.
+alt = df[df["amount_chf"].notna()].copy()
+alt.loc[alt["incident_id"] == YAHOO_ID, "amount_chf"] /= 1000
+med_yahoo = alt["amount_chf"].median()
+
+# Sensitivity 2: drop the smallest amount (USD 20), whose summary mentions about USD 18,000.
+SMALL_ID = "4D8B3C4F-A6AB-4ACF-8663-8D711455707A"
+med_small = u.loc[u["incident_id"] != SMALL_ID, "amount_chf"].median()
+
+# Records that share an incident ID with another record.
+dup = df["incident_id"].duplicated(keep=False)
+n_dup, n_dup_ids, n_dup_rep = int(dup.sum()), df.loc[dup, "incident_id"].nunique(), int(df.loc[dup, "reported"].sum())
+n_badcode = int(df["sector_name"].isin(["43", "93", "99"]).sum())
+
+print(f"{n_inc:,} incidents | {n_rep} reported ({n_rep / n_inc:.2%}) | {n_use} usable ({n_use / n_inc:.2%})")
+print(f"median {fmt_chf(med_chf)} | without assumed-USD: {fmt_chf(med_known_ccy)} ({n_assumed} assumed)")
+print(f"median with Yahoo corrected: {fmt_chf(med_yahoo)} | without the USD 20 record: {fmt_chf(med_small)}")
+print(f"{n_dup} records share {n_dup_ids} incident IDs; {n_dup_rep} of them have a reported loss")
+```
+
+Once all these procedures were executed, we found that `{python} n_rep` of the `{python} fmt_int(n_inc)` records (`{python} f"{n_rep / n_inc:.2%}"`) report a loss, and that `{python} n_use` of them (`{python} f"{n_use / n_inc:.2%}"` of all records) are usable, with a median of `{python} fmt_chf(med_chf)`. Along the way we encountered several challenges.
+
+**Mixed and missing currencies.** Losses are recorded in several currencies, so to make them comparable we converted them with the SNB rates. However, `{python} n_assumed` of the usable amounts have no currency. To address this, we assumed they are in US dollars, the most common currency among the records that do have one, and kept a flag so that we could check the effect. The median is `{python} fmt_chf(med_chf)` with these amounts and `{python} fmt_chf(med_known_ccy)` without them, a difference of about `{python} f"{abs(1 - med_known_ccy / med_chf):.0%}"`, so the assumption matters little for the median. These records are not necessarily a random subset, however. The SNB file also has no rate for Indian rupees, so we excluded that one record from the loss-size analysis.
+
+**One extreme value.** A single record (Yahoo, 2016) reports a loss of USD 1 trillion. The notes of the record mention that Verizon reportedly asked for a discount of about USD 1 billion, so we suspect the amount is a data-entry error (a factor of 1,000). We flagged and excluded it from the loss-size analysis, but left it uncorrected, because we cannot be sure of the intended value, and we still count it as a reported loss. Keeping it with the corrected value of USD 1 billion `{python} 'leaves the median unchanged' if round(med_yahoo) == round(med_chf) else 'gives a median of ' + fmt_chf(med_yahoo)`. The largest remaining amount, a USD 940 million penalty in a trade-secret case, matches its source and was kept.
+
+**One doubtful small value.** The smallest amount, USD 20, belongs to a card-fraud case whose summary mentions purchases of about USD 18,000, so it may also be an entry error. We kept it, because we cannot tell what the intended amount was, and a single value barely affects a median: dropping it `{python} 'leaves the median unchanged' if round(med_small) == round(med_chf) else 'gives a median of ' + fmt_chf(med_small)`. The next smallest amounts (GBP 200 for a courier, USD 300 ransoms) match their descriptions.
+
+**Invalid industry codes.** `{python} n_badcode` records carry the codes 43, 93 or 99, which are not NAICS sectors. They keep their raw code as sector name. None of them is among the ten largest sectors used in the tests, and the Monte Carlo study pools them with the other small sectors. The 222 records with code 00 are labelled "Unknown".
+
+**Shared incident IDs.** `{python} n_dup` records share `{python} n_dup_ids` incident IDs with another record. They are separate files, typically one per victim of the same event. None of them has a reported loss, so no loss is counted twice, but they give us a reason to doubt that all records are independent (@sec-tests).
+
+**Reporting falls over time.** Almost no losses are recorded for incidents from 2021 onward (@sec-eda-time), which may reflect losses that are not yet recorded rather than true non-reporting. Hence we take time into account in our analysis and check that the conclusions hold when incidents from 2021 onward are excluded.
+
+**Inflation.** Amounts are converted at the exchange rate of the incident year but are not adjusted for inflation, so a 2006 loss and a 2019 loss are not fully comparable in real terms. Swiss consumer prices rose only a few percent over 2005–2020, so the effect is small compared with the spread of losses, which covers several orders of magnitude, but it adds to the overlap between year and sector effects.
+
+**Few loss amounts.** The problem central to our project is that only about 3% of records report a loss. Any analysis of loss sizes therefore depends on a small sample, and its results apply to reported breaches only. This is what motivated our missing-data analysis.
+
+## Reproducibility
+
+Our report can be reproduced from the group repository: clone it, install the packages in `requirements.txt`, and run `quarto render report/report.qmd`. The report reads the two files in `data/processed/`, the SNB exchange rates and our committed cleaned table `vcdb_clean.csv`. Rendering downloads the pinned VCDB archive (about 60 MB) into `data/raw/` if it is not already there, rebuilds the cleaned table and checks it against the committed one, and reruns the Monte Carlo study. The simulation results are saved to `results/mc_results.csv` and `results/mc_sensitivity_sigma.csv`, in the same format as our companion notebook `notebooks/MonteCarloCode.ipynb`, which produces identical numbers. All random numbers come from fixed seeds.
+
+```{python}
+#| label: session
+import platform
+import matplotlib, scipy, statsmodels
+print(f"Python {platform.python_version()} | pandas {pd.__version__} | numpy {np.__version__} | "
+      f"scipy {scipy.__version__} | statsmodels {statsmodels.__version__} | "
+      f"matplotlib {matplotlib.__version__} | seaborn {sns.__version__}")
 ```

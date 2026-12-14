@@ -1,119 +1,194 @@
 # Exploratory Data Analysis (EDA)
 
-Upon data preprocessing and data cleaning, we found that out of 10,047 incidents, 324 (3.20%) report a loss amount. Amongst the 324 values, only 322 are usable after excluding the Yahoo outlier and the INR record. The median usable loss is approximately CHF 244,000.
+Upon data preprocessing and data cleaning, we found that out of `{python} fmt_int(n_inc)` incidents, `{python} n_rep` (`{python} f"{n_rep / n_inc:.2%}"`) report a loss amount, and that `{python} n_use` of these values are usable, with a median of approximately CHF 244,000. Our exploratory analysis has two aims. For RQ1, we look at *which* records carry a loss, by sector and over time. For RQ2, we look at the size of the losses. Because losses span many orders of magnitude, all loss plots use a logarithmic axis labelled in Swiss francs.
+
+## Distribution of Reported Losses {#sec-eda-dist}
 
 ```{python}
-#| label: fig-bins
-#| fig-cap: "Disclosed losses in CHF on a log scale, with 30 bins (left) and 15 bins (right). The spikes with 30 bins mostly disappear with 15, so they are largely noise from having only 322 amounts."
-#histogram of usable CHF losses (log scale) with two bin widths, to check whether the spikes are noise
+#| label: fig-dist
+#| fig-cap: "Left: usable reported losses on a logarithmic axis (15 bins of equal width on the log scale). Right: normal QQ plot of the log losses; points on the line indicate a lognormal distribution."
+mean_chf = u["amount_chf"].mean()
+mean_med_ratio = mean_chf / med_chf
+sw_stat, sw_p = stats.shapiro(u["log_loss"])
 
 fig, ax = plt.subplots(1, 2, figsize=(10, 4))
-for a, b in zip(ax, [30, 15]):
-    a.hist(np.log10(u["amount_chf"]), bins=b)
-    a.set_title(f"{b} bins")
-    a.set_xlabel("Loss amount (log10 CHF)")
+bins = np.logspace(np.log10(u["amount_chf"].min()), np.log10(u["amount_chf"].max()), 16)
+ax[0].hist(u["amount_chf"], bins=bins, edgecolor="white")
+ax[0].set_xscale("log")
+chf_axis(ax[0])
+ax[0].tick_params(axis="x", rotation=45)
+ax[0].axvline(med_chf, color="black", ls="--", lw=1)
+ax[0].text(med_chf * 1.3, ax[0].get_ylim()[1] * 0.92, f"median\n{fmt_chf(med_chf)}", fontsize=8)
+ax[0].set_xlabel("Reported loss (CHF, log scale)")
 ax[0].set_ylabel("Number of records")
+
+(osm, osr), (slope, intercept, r) = stats.probplot(u["log_loss"], dist="norm")
+ax[1].scatter(osm, osr, s=10, alpha=0.6)
+ax[1].plot(osm, intercept + slope * osm, color="black", lw=1)
+ax[1].set_xlabel("Theoretical normal quantiles")
+ax[1].set_ylabel("Observed log loss (log CHF)")
 plt.tight_layout()
 plt.show()
 ```
 
-Two histograms above are displayed to compare 30 bins (left in @fig-bins) with several spikes, and the 15 bins which expectedly smoothened out. With only 322 amounts, individual bins capture noise, so we instead opt tointerpret the 15-bin version. On a log-scale the shape is approximately bell-shaped, with a noticeable peak between CHF 100,000 and 1 million. This is consistent with our assumption of a lognormal distribution. The right tail runs to about CHF 1 billion, and the left tail things out, with only about 10's of Swiss francs. In this study therefore we use medians and log scales.
+The histogram on the left of @fig-dist shows that reported losses are extremely right-skewed. The mean (`{python} fmt_chf(mean_chf)`) is about `{python} f"{mean_med_ratio:.0f}"` times the median (`{python} fmt_chf(med_chf)`), so a few very large losses dominate any average. In this study we therefore use medians and log scales. On a log scale the shape is approximately bell-shaped, with most losses between CHF 10,000 and CHF 10 million and a noticeable peak between CHF 100,000 and 1 million. We first tried 30 bins, but with only `{python} n_use` amounts individual bins capture noise, so we opted for 15 bins.
+
+A bell shape on the log scale suggests a lognormal distribution, which is also what our Monte Carlo study assumes, so we checked it with the QQ plot on the right. The points follow the line closely in the middle. In the upper tail, the largest losses are somewhat larger than a lognormal would predict, and in the lower tail the smallest losses, apart from the single doubtful USD 20 value, are also larger. In other words, the right tail is slightly heavier and the left tail shorter than the model assumes. A Shapiro-Wilk test on the log losses gives p = `{python} f"{sw_p:.3f}"`. The lognormal is therefore a reasonable working model but not an exact one, which is why we also run a heavier-tailed variant in the Monte Carlo study (Section [-@sec-mc]).
+
+## Reporting over Time {#sec-eda-time}
 
 ```{python}
-#| label: fig-ci
-#| fig-cap: "Share of records with a loss amount by sector, with 95% Wilson confidence intervals. Ten largest sectors; wide intervals mean few records."
-#New CI test, the one to be used in our report
-#same as above, disclosure rate by sector (merged sector names) 0.95 wilson C.I
-#10 largest sectors by record count
-#wide intervals mean few records
+#| label: fig-time
+#| fig-cap: "Number of incidents per year (bars, left axis) and share with a reported loss (line, right axis), 2005 to 2026. Earlier years contain fewer than 25 incidents each and are omitted."
+yr = (df.dropna(subset=["year"]).groupby("year")["reported"]
+        .agg(records="count", reported="sum"))
+yr["rate"] = yr["reported"] / yr["records"]
+yr_plot = yr.loc[2005:]
 
-from statsmodels.stats.proportion import proportion_confint
-
-t2=(df.groupby("sector_name")["disclosed"]
-        .agg(records="count", disclosed="sum")
-        .sort_values("records", ascending=False)
-        .head(10))
-t2["rate"]=t2["disclosed"]/t2["records"]
-lo,hi= proportion_confint(t2["disclosed"], t2["records"], method="wilson")
-
-plt.figure(figsize=(8,5))
-plt.errorbar(t2["rate"] * 100, range(len(t2)),
-             xerr=[(t2["rate"]- lo)*100, (hi-t2["rate"]) * 100], fmt="o")
-plt.yticks(range(len(t2)), [f"{s} (n={n:,})" for s, n in zip(t2.index, t2["records"])])
-plt.gca().invert_yaxis()
-plt.xlabel("Share of records with a loss amount (%)")
-plt.title("Disclosure rate by sector (95% CI)")
+fig, ax1 = plt.subplots(figsize=(10, 4))
+ax1.bar(yr_plot.index.astype(int), yr_plot["records"], color="lightgrey")
+ax1.set_ylabel("Number of incidents")
+ax1.set_xlabel("Incident year")
+ax2 = ax1.twinx()
+ax2.plot(yr_plot.index.astype(int), yr_plot["rate"] * 100, marker="o", color="C0")
+ax2.set_ylabel("Share with a reported loss (%)", color="C0")
+ax2.spines["right"].set_visible(True)
+plt.tight_layout()
 plt.show()
 
-print(t2.assign(rate=(t2["rate"]*100).round(1)))
+rate_2010_16 = yr.loc[2010:2016, "reported"].sum() / yr.loc[2010:2016, "records"].sum()
+rate_2017_20 = yr.loc[2017:2020, "reported"].sum() / yr.loc[2017:2020, "records"].sum()
+n_2021 = int(yr.loc[2021:, "records"].sum())
+rep_2021 = int(yr.loc[2021:, "reported"].sum())
+share_2010_16 = yr.loc[2010:2016, "records"].sum() / n_inc
 ```
 
-@fig-ci compares disclosure rates for the ten largest sectors. Finance & insurance (6.8%) and Retail (5.6%) disclose most frequently, while Education (1.2%), Public administration (2.2%), Information (2.6%) and Health care (2.8%) disclose least. The intervals of the smaller sectors are wide, so their rates are uncertain. Counts and rates also point to different sectors: Health care has the most loss amounts (68) but a low rate, because it has the most records, while Finance has a higher rate with fewer records (61 amounts from 893).
+@fig-time shows that VCDB is concentrated in the years 2010–2016, which contain `{python} f"{share_2010_16:.0%}"` of all records. It also shows that the share of records with a reported loss falls over time: from `{python} f"{rate_2010_16:.1%}"` in 2010–2016 to `{python} f"{rate_2017_20:.1%}"` in 2017–2020, and to only `{python} rep_2021` losses among `{python} fmt_int(n_2021)` incidents from 2021 onward. One plausible explanation is a recording lag: loss figures often emerge from lawsuits or regulatory filings years after the incident, and recent records may not have been updated yet. The data cannot confirm this, so we treat it as a hypothesis and check that our conclusions hold without these years. Because year is so strongly related to reporting, any comparison across sectors has to take it into account.
+
+## Reporting by Sector {#sec-eda-sector}
 
 ```{python}
-#| label: fig-heat
-#| fig-cap: "Disclosure rate by sector and period. Cells with fewer than 20 records are blank."
-#heatmap of disclosure rate (%) by sector and period
-#cells with fewer than 20 records are left blank (too much noise)
-#each cell shows rate and number of records
+#| label: fig-sector-rate
+#| fig-cap: "Share of records with a reported loss in the ten largest sectors, with 95% Wilson confidence intervals, sorted by rate. The dashed line marks the overall rate."
+TOP10 = df["sector_name"].value_counts().head(10).index
+sec = (df[df["sector_name"].isin(TOP10)].groupby("sector_name")["reported"]
+         .agg(records="count", reported="sum"))
+sec["rate"] = sec["reported"] / sec["records"]
+sec["lo"], sec["hi"] = proportion_confint(sec["reported"], sec["records"], method="wilson")
+sec = sec.sort_values("rate")
+overall_rate = n_rep / n_inc
 
-top=df["sector_name"].value_counts().head(10).index
+fig, ax = plt.subplots(figsize=(8, 4.5))
+ax.errorbar(sec["rate"] * 100, range(len(sec)),
+            xerr=[(sec["rate"] - sec["lo"]) * 100, (sec["hi"] - sec["rate"]) * 100],
+            fmt="o", capsize=3)
+ax.axvline(overall_rate * 100, ls="--", color="grey", lw=1)
+ax.set_yticks(range(len(sec)))
+ax.set_yticklabels([f"{s} (n={n:,})" for s, n in zip(sec.index, sec["records"])])
+ax.set_xlabel("Share of records with a reported loss (%)")
+plt.tight_layout()
+plt.show()
+```
 
-d2=df[df["sector_name"].isin(top)].dropna(subset=["year"]).copy()
-d2["year"] = d2["year"].astype(int)
-d2["disclosed"] = d2["disclosed"].astype(int)
-d2["period"]=pd.cut(d2["year"], bins=[0, 2012, 2016, 2020, 2030],
-labels=["to 2012", "2013-16", "2017-20", "2021+"])
+```{python}
+#| label: tbl-sector-rate
+#| tbl-cap: "Records and reported losses in the ten largest sectors."
+tbl = sec.sort_values("records", ascending=False)[["records", "reported", "rate"]].copy()
+tbl["rate"] = (tbl["rate"] * 100).round(1)
+tbl.columns = ["Records", "Reported losses", "Rate (%)"]
+tbl.index.name = "Sector"
+tbl["Records"] = tbl["Records"].map("{:,}".format)
+display(Markdown(tbl.to_markdown(disable_numparse=True)))
+```
 
-g=d2.groupby(["sector_name", "period"], observed=False)["disclosed"].agg(["mean", "count"])
-rate= ((g["mean"] * 100).unstack().where(g["count"].unstack() >= 20)).astype(float)
-n = g["count"].unstack()
-labels= rate.round(1).astype(str) + "%\n(n=" + n.astype(str) + ")"
-labels= labels.where(rate.notna(), "")
+We restrict the sector comparisons to the ten largest sectors (`{python} fmt_int(sec["records"].sum())` records, `{python} f"{sec['records'].sum() / n_inc:.0%}"` of the data), because rates in the smaller sectors rest on too few records. This cut-off is a judgement call, but we chose it by record count so that it does not depend on the outcome. "Unknown" (code 00) is not a sector but a missing-industry category; we kept it so that these records are not silently lost.
+
+@fig-sector-rate compares the reporting rates of these ten sectors, with 95% Wilson confidence intervals [@wilson1927], which behave well for proportions close to zero such as ours. Finance & insurance and Retail have a loss reported most frequently, at about twice the overall rate, while Education and Public administration are below it. The intervals of the smaller sectors are wide, so their rates are uncertain. Counts and rates also point to different sectors: Health care has the most reported losses (@tbl-sector-rate) but a below-average rate, because it has by far the most records, while Finance & insurance has a higher rate with fewer records.
+
+## Reporting by Sector and Period
+
+```{python}
+#| label: fig-heatmap
+#| fig-cap: "Share of records with a reported loss by sector and period. Each cell shows the rate and the number of records; cells with fewer than 20 records are left blank."
+PERIODS = ["to 2012", "2013-16", "2017-20", "2021+"]
+d2 = df[df["sector_name"].isin(TOP10)].copy()
+d2["period"] = pd.cut(d2["year"].astype(int), bins=[0, 2012, 2016, 2020, 2100], labels=PERIODS)
+g = d2.groupby(["sector_name", "period"], observed=False)["reported"].agg(["mean", "count"])
+rate = (g["mean"] * 100).unstack().where(g["count"].unstack() >= 20).astype(float)
+n_cell = g["count"].unstack()
+labels = (rate.round(1).astype(str) + "%\n(n=" + n_cell.astype(str) + ")").where(rate.notna(), "")
+share_10_12 = (d2.loc[d2["period"] == "to 2012", "year"] >= 2010).mean()
+rate = rate.loc[sec.index[::-1]]
+labels = labels.loc[sec.index[::-1]]
 
 plt.figure(figsize=(8, 6))
-sns.heatmap(rate, annot=labels, fmt="", cmap="Blues", cbar_kws={"label": "Disclosure rate (%)"})
+sns.heatmap(rate, annot=labels, fmt="", cmap="Blues",
+            cbar_kws={"label": "Share with a reported loss (%)"})
 plt.xlabel("Incident period")
-plt.ylabel("Sector")
-plt.title("Disclosure rate by sector and period")
+plt.ylabel("")
+plt.tight_layout()
 plt.show()
 ```
 
-@fig-heat splits the rates by period. Disclosure falls over time and is 0% in almost every sector from 2021 onward, even in large cells (for example 0 of 632 Education records). This suggests that recent losses may simply not be recorded yet. The sector gap is also not constant: Finance falls from 9.4% (2013 to 2016) to 2.1% (2017 to 2020), below Education (5.0%), Manufacturing (4.7%) and Public administration (4.0%), and Retail falls from 11.5% (to 2012) to 2.4% (2017 to 2020). Education looks lowest overall partly because 632 of its 1,137 records are from 2021 onward.
+@fig-heatmap splits the rates by period. We grouped the years so that each of the three periods before 2021 holds a substantial number of records; "to 2012" spans more calendar years than the others, but `{python} f"{share_10_12:.0%}"` of its records in these sectors are from 2010–2012. The rate falls over time in most sectors and is 0% in every sector from 2021 onward, even in large cells (for example 0 of 632 Education records), except Public administration (one reported loss among 26 records). This suggests again that recent losses may simply not be recorded yet.
+
+The sector gap is also not constant. Retail falls from 11.5% (to 2012) to 2.4% (2017–2020), and Finance & insurance from 9.4% (2013–2016) to 2.1% (2017–2020), below Education (5.0%), Manufacturing (4.7%) and Public administration (4.0%) in that period. Education looks lowest overall partly because of its timing: more than half of its records are from 2021 onward, when almost no loss is recorded in any sector. These patterns motivated the logistic regression in @sec-test2, which compares sectors within the same period.
+
+## Loss Sizes by Sector {#sec-eda-size}
 
 ```{python}
-#| label: fig-dots
-#| fig-cap: "Disclosed losses (CHF, log scale) in the five sectors with at least 15 amounts. Black bars mark medians. Losses overlap widely across sectors."
-#Dot plot of usable losses (log scale and in CHF) by sector, with median marked
-#sectors with fewer than 15 usable amounts are dropped (too few to compare)
+#| label: fig-size-sector
+#| fig-cap: "Usable reported losses (CHF, log scale) in the five sectors with at least 15 amounts. Black bars mark medians and grey bands show 95% bootstrap confidence intervals for the median."
+cnt = u["sector_name"].value_counts()
+KEEP5 = cnt[cnt >= 15].index
+order = u[u["sector_name"].isin(KEEP5)].groupby("sector_name")["amount_chf"].median().sort_values().index
 
-#The plot shows five sectors with at least 15 usable amounts:
-#Finance (60), Information (20), Health care (68), Retail (27) and Public administration (52).
-#Education has only 14, so not included
+rng_boot = np.random.default_rng(1)
+boot = {}
+for s in order:
+    v = u.loc[u["sector_name"] == s, "amount_chf"].to_numpy()
+    meds = np.median(rng_boot.choice(v, size=(5000, len(v)), replace=True), axis=1)
+    boot[s] = (np.median(v), *np.percentile(meds, [2.5, 97.5]))
 
-counts = u["sector_name"].value_counts()
-keep = counts[counts >= 15].index
-order = u[u["sector_name"].isin(keep)].groupby("sector_name")["amount_chf"].median().sort_values().index
-
-plt.figure(figsize=(8, 5))
+fig, ax = plt.subplots(figsize=(8, 4.5))
+rng_jit = np.random.default_rng(42)
 for i, s in enumerate(order):
-    vals = u.loc[u["sector_name"] == s, "amount_chf"]
-    jitter = np.random.default_rng(42).uniform(-0.2, 0.2, len(vals))
-    plt.scatter(vals, i + jitter, s=12, alpha=0.5)
-    plt.plot(vals.median(), i, "k|", markersize=18)
-plt.xscale("log")
-plt.yticks(range(len(order)), [f"{s} (n={counts[s]})" for s in order])
-plt.xlabel("Loss amount (CHF, log scale)")
-plt.title("Disclosed losses by sector (black bar = median)")
+    v = u.loc[u["sector_name"] == s, "amount_chf"]
+    med, lo, hi = boot[s]
+    ax.fill_betweenx([i - 0.3, i + 0.3], lo, hi, color="lightgrey", zorder=0)
+    ax.scatter(v, i + rng_jit.uniform(-0.2, 0.2, len(v)), s=12, alpha=0.6)
+    ax.plot(med, i, "k|", markersize=20, mew=2)
+ax.set_xscale("log")
+chf_axis(ax)
+ax.tick_params(axis="x", rotation=45)
+ax.set_yticks(range(len(order)))
+ax.set_yticklabels([f"{s} (n={cnt[s]})" for s in order])
+ax.set_xlabel("Reported loss (CHF, log scale)")
+plt.tight_layout()
 plt.show()
+
+boot_tbl = pd.DataFrame(boot, index=["median", "lo", "hi"]).T
+spread = {s: np.log10(u.loc[u["sector_name"] == s, "amount_chf"].quantile([0.05, 0.95])).diff().iloc[-1]
+          for s in order}
+med_ratio = boot_tbl["median"].max() / boot_tbl["median"].min()
+no_overlap = [f"{a} and {b}" for i, a in enumerate(order) for b in order[i + 1:]
+              if boot_tbl.loc[a, "hi"] < boot_tbl.loc[b, "lo"] or boot_tbl.loc[b, "hi"] < boot_tbl.loc[a, "lo"]]
+overlap_text = ("They overlap for every pair of sectors." if not no_overlap else
+                f"They overlap for every pair of sectors except {' and for '.join(no_overlap)}.")
 ```
 
-In @fig-dots, The black vertical bars represent the medians, and are ordered from Public administration at about CHF 100,000, through Retail and Health care at about 200,000 to 250,000, up to Information and Finance at about 500,000 to 600,000.
+We compare loss sizes only for the sectors with at least 15 usable amounts, because a median from fewer values is too unstable (Education, with 14, just misses the cut). In @fig-size-sector, the black vertical bars mark the medians, ordered from `{python} boot_tbl['median'].idxmin()` at about `{python} fmt_chf(boot_tbl['median'].min())` up to `{python} boot_tbl['median'].idxmax()` at about `{python} fmt_chf(boot_tbl['median'].max())`, a factor of about `{python} f"{med_ratio:.0f}"`. The grey bands show bootstrap confidence intervals for each median, and they are wide. `{python} overlap_text`
 
-Noticeably, the spread within each sector is far larger than the gaps between medians. Every sector runs over 4 to 6 orders of magnitude, from about CHF 1,000 to 100 million or more, while the medians differ by a factor of about 6.
+Noticeably, the spread within each sector is far larger than the gaps between the medians: within each sector, the middle 90% of losses spans `{python} f"{min(spread.values()):.1f}"` to `{python} f"{max(spread.values()):.1f}"` orders of magnitude. Public administration appears more tightly clustered, with most points near CHF 100,000, while Information (n = 20) appears sparse, so its median is uncertain. Overall, @fig-size-sector implies that sector alone is unlikely to predict loss size well.
 
-Public administration appears more clustered tightly, with most points near 100,000.
+## Key Findings from the EDA {#sec-key}
 
-Information (n=20) appears sparse, so we can say its median is uncertain.
+To summarise our observations:
 
-@fig-dots, implies that for our loss model, sector alone is unlikely to predict loss size well. This is consistent with the conservative framing in our draft, and the benchmark against the sector median will probably be hard to beat.
+1. **Losses are rarely reported.** Only `{python} n_rep` of `{python} fmt_int(n_inc)` incidents (`{python} f"{n_rep / n_inc:.1%}"`) carry a loss amount, so the reported sample is small and potentially unrepresentative.
+2. **Losses are extremely heavy-tailed.** The mean is about `{python} f"{mean_med_ratio:.0f}"` times the median, and the losses are roughly lognormal, with a slightly heavier upper tail and a shorter lower tail.
+3. **Reporting varies by sector.** Among the ten largest sectors, the rate ranges from `{python} f"{sec['rate'].min():.1%}"` (`{python} sec['rate'].idxmin()`) to `{python} f"{sec['rate'].max():.1%}"` (`{python} sec['rate'].idxmax()`).
+4. **Reporting falls over time.** The rate drops after 2016 and is close to zero from 2021, plausibly because of a recording lag. Year and sector are intertwined.
+5. **Sector explains little of loss size.** Medians differ by a factor of about `{python} f"{med_ratio:.0f}"` across sectors, while losses within a sector span several orders of magnitude.
+
+Findings 3 and 4 suggest that losses are not missing completely at random, and findings 2 and 5 suggest that reweighting by sector can only correct a small part of any bias. We test these impressions formally in Sections [-@sec-tests] and [-@sec-mc].

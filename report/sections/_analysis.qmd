@@ -1,115 +1,213 @@
-# Statistical Analysis
+# Findings and Discussion
 
-## Methods
+In this section, we address our principal research questions by first testing whether the patterns we observed in the EDA are larger than sheer chance (Section [-@sec-tests]). We then implement a Monte Carlo study to ask how far the reported losses can be trusted (Section [-@sec-mc]), and ultimately, consolidate our findings (Section [-@sec-answers]).
 
-To address the first two research questions, we use three statistical methods, chosen for the binary nature of the disclosure variable and the heavy-tailed distribution of the loss amounts:
+## Statistical Tests {#sec-tests}
 
-1. **Chi-square test of independence** (RQ1): is disclosure associated with sector?
-2. **Logistic regression** (RQ1): does the sector effect remain once incident year is held constant?
-3. **Kruskal-Wallis test** (RQ2): do loss amounts differ across sectors?
+### Framework and Methods
 
-All tests are run at the 5% significance level. RQ3 is addressed in the next phase with the Monte Carlo study.
+To address the first two research questions, we use three statistical methods, chosen for the binary nature of the reporting variable and the heavy-tailed distribution of the loss amounts. All tests are run at the 5% significance level ($\alpha = 0.05$): we reject the null hypothesis $H_0$ in favour of the alternative $H_1$ when the p-value is below 0.05, keeping in mind that failing to reject $H_0$ does not prove it. Because our sample of records is large, even very small differences can become "significant", so we also report an effect size for each test. For each test we give the objective and methodological justification, the statistical hypotheses, the implementation, the results and interpretation, and the limitations. Below @tbl-methods gives an overview.
 
-## Is disclosure related to sector?
+| Test | Method | Question | Why this method | Effect size / follow-up |
+|---|---|---|---|---|
+| 1 | Chi-square test of independence | RQ1: is reporting related to sector? | Both variables are categorical (sector × reported yes/no) | Cramér's V; Pearson residuals |
+| 2 | Logistic regression with likelihood-ratio and Wald tests | RQ1: does sector matter once the period is held fixed? | Binary outcome; adjusts for time, which is related to both sector and reporting | Odds ratios; rerun without 2021+ |
+| 3 | Kruskal-Wallis test | RQ2: do loss sizes differ across sectors? | Heavy-tailed data; rank-based, no normality assumption; unequal group sizes | $\varepsilon^2$; Dunn post-hoc tests with Holm correction |
 
-The exploratory analysis (Figure 2) suggests that disclosure rates vary by sector, but a difference in a plot does not tell us whether it is larger than what chance alone would produce. Since both sector and disclosure are categorical variables, we use Pearson's chi-square test of independence. It compares the observed counts of disclosing and non-disclosing records with the counts we would expect if sector made no difference, and it does not require normally distributed data.
+: The three hypothesis tests. {#tbl-methods}
 
-Our null hypothesis is that disclosure is independent of sector, so a record is equally likely to report a loss in every sector. The alternative hypothesis is that the two are associated. We keep the ten largest sectors by number of records, so that expected counts stay large enough, and cross-tabulate them against the disclosure flag. For each cell, the expected count under the null hypothesis and the test statistic are
+### Test 1: Is reporting independent of sector? {#sec-test1}
 
-$$E_{ij}=\frac{\text{row total}_i\times\text{column total}_j}{N},\qquad \chi^2=\sum_{i,j}\frac{(O_{ij}-E_{ij})^2}{E_{ij}},$$
+**Objective and methodological justification.** The exploratory analysis suggests that the proportion of records containing monetary loss information varies across industry sectors (@fig-sector-rate). However, descriptive differences alone are insufficient to establish whether sector and reporting are statistically associated, especially since the intervals are wide for the smaller sectors. Since both industry sector and reporting status are categorical variables, we employ Pearson's chi-square test of independence. This test does not require normally distributed data and is appropriate for analysing associations between categorical variables. It also bears on RQ3: if reporting depends on sector, losses are not missing completely at random.
 
-where $O_{ij}$ is the observed count. With ten sectors and two outcomes, the statistic follows approximately a chi-square distribution with $(10-1)(2-1)=9$ degrees of freedom. We compute it with `chi2_contingency` from `scipy`.
+**Statistical hypotheses.** The null hypothesis assumes that industry sector and loss reporting are independent. Under this hypothesis, the probability of observing a monetary loss amount is identical across sectors. The alternative hypothesis states that industry sector and loss reporting are associated.
 
-```{python}
-#| label: chi-square-test
-#use the top 10 sectors by record count (the same as in Figure 2)
-top=df["sector_name"].value_counts().head(10).index
-sub=df[df["sector_name"].isin(top)]
-table=pd.crosstab(sub["sector_name"], sub["disclosed"])
-chi2, p, dof, expected=chi2_contingency(table)
-print(table)
-print(f"chi2={chi2:.1f}, df={dof}, p={p:.2e}")
-print("smallest expected count:", expected.min().round(1))
-```
+- $H_0$: $p_1 = p_2 = \dots = p_{10}$, where $p_s$ is the probability that a record in sector $s$ has a reported loss.
+- $H_1$: at least one sector has a different probability.
 
-The test rejects the null hypothesis ($\chi^2 = 74.9$, df = 9, p < 0.001): disclosure differs significantly across the ten largest sectors. The smallest expected count is 6.4, above the usual minimum of 5, so the test is valid. For example, Finance & insurance has 61 disclosing records, against about 27 expected under independence ($893 \times 284 / 9{,}242$).
-
-**Limitations.** The test does not say which sectors differ, so we read this from the confidence intervals in Figure 2 (Finance & insurance and Retail high; Education, Public administration and Health care low). It does not establish causality either. It also ignores year: records and disclosure rates both change strongly over time (Figure 3), so the sector gap could partly be an effect of year. We therefore turn to a logistic regression.
-
-## Does sector still matter once year is accounted for?
-
-The chi-square test shows an association between sector and disclosure, but it does not account for time. Because disclosure is a binary outcome, we use a logistic regression, which models a probability between 0 and 1 (unlike ordinary least squares) and lets us include sector and year at the same time. For record $i$, with $p_i$ the probability of disclosing a loss, the model is
-
-$$\log\frac{p_i}{1-p_i}=\beta_0+\beta_{\text{sector}(i)}+\beta_{\text{year}}\,\text{year}_i .$$
-
-The dependent variable equals 1 when a record has a loss amount and 0 otherwise. Sector is a categorical variable with Health care as the reference category, as it is the largest sector (2,458 records), and year is a numerical variable that enters as a straight line. We use the ten largest sectors, which gives 9,242 records, all with a known incident year. The parameters are estimated by maximum likelihood with `statsmodels`. Exponentiating a coefficient gives an odds ratio: a value above 1 means higher odds of disclosure than Health care in the same year, and a value below 1 means lower odds. For each coefficient, the null hypothesis is that it equals zero, that is, an odds ratio of 1. We ignore the intercept, which is the log-odds at year 0.
+**Implementation.** We restrict the analysis to the ten largest sector categories by number of records to reduce the problem of small expected frequencies. We construct a contingency table containing the observed numbers of records with and without monetary loss information for each sector. The expected frequencies are calculated under the assumption of independence, and Pearson's chi-square statistic measures the discrepancy between the observed and expected frequencies:
+$$E_{ij} = \frac{\text{row total}_i \times \text{column total}_j}{\text{grand total}}, \qquad \chi^2 = \sum_i \sum_j \frac{(O_{ij} - E_{ij})^2}{E_{ij}}.$$
+With ten sector categories and two reporting categories, the test has $(10 - 1)(2 - 1) = 9$ degrees of freedom, and its 5% critical value is `{python} f"{stats.chi2.ppf(0.95, 9):.2f}"`. The test assumes independent records and expected counts of at least five. We compute it with `chi2_contingency` from `scipy`, and add Cramér's V as an effect size and Pearson residuals, $(O_{ij} - E_{ij}) / \sqrt{E_{ij}}$, to see which sectors drive the result.
 
 ```{python}
-#| label: logistic-regression
-#records with missing year are dropped; reference sector: Health care
-m=df[df["sector_name"].isin(top)].dropna(subset=["year"]).copy()
-m["disclosed"]=m["disclosed"].astype(int)
-model=smf.logit(
-    "disclosed ~ C(sector_name, Treatment('Health care')) + year", data=m
-).fit()
-print(model.summary())
+#| label: test1
+sub10 = df[df["sector_name"].isin(TOP10)]
+ct = pd.crosstab(sub10["sector_name"], sub10["reported"])
+chi2, p_chi, dof, expected = stats.chi2_contingency(ct)
+N10 = ct.values.sum()
+cramers_v = np.sqrt(chi2 / (N10 * (min(ct.shape) - 1)))
+crit_chi = stats.chi2.ppf(0.95, dof)
+
+# Pearson residuals (O - E) / sqrt(E) for the "reported" column show which sectors drive the result.
+resid = ((ct - expected) / np.sqrt(expected))[True].sort_values()
+print(f"chi2 = {chi2:.1f}, df = {dof}, p = {p_chi:.1e}, critical value = {crit_chi:.2f}")
+print(f"smallest expected count = {expected.min():.1f}; Cramér's V = {cramers_v:.3f}")
+print("\nPearson residuals, reported column (|r| > 2 stands out):")
+print(resid.round(2).to_string())
+
+
+def sci(x, digits=2):
+    """Write a small number as e.g. 1.68 × 10⁻¹² for the text."""
+    mant, exp = f"{x:.{digits}e}".split("e")
+    sup = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
+    return f"{mant} × 10{str(int(exp)).translate(sup)}"
 ```
 
-The coefficients above are on the log-odds scale, which is hard to read directly. We therefore convert them to odds ratios with 95% confidence intervals.
+**Results and interpretation.** The test produces a chi-square statistic of `{python} f"{chi2:.1f}"`, far above the critical value, and a p-value of `{python} sci(p_chi)`. The smallest expected cell frequency is `{python} f"{expected.min():.1f}"`, satisfying the conventional minimum expected-frequency guideline of five. At the 5% significance level, we reject the null hypothesis of independence. This provides strong statistical evidence that the availability of monetary loss information is associated with industry sector, so the data are not MCAR with respect to sector. For instance, Finance & insurance contains `{python} int(ct.loc['Finance & insurance', True])` records with monetary loss information, compared with approximately `{python} f"{expected[list(ct.index).index('Finance & insurance'), 1]:.0f}"` expected under independence (`{python} fmt_int(ct.loc['Finance & insurance'].sum())` × `{python} int(ct[True].sum())` / `{python} fmt_int(N10)` = `{python} f"{expected[list(ct.index).index('Finance & insurance'), 1]:.2f}"`).
+
+The Pearson residuals show where the difference comes from: Finance & insurance (`{python} f"{resid['Finance & insurance']:+.1f}"`) and Retail (`{python} f"{resid['Retail']:+.1f}"`) have many more reported losses than independence would predict, and Education (`{python} f"{resid['Education']:+.1f}"`) and Public administration (`{python} f"{resid['Public administration']:+.1f}"`) fewer. The effect is modest, however: Cramér's V = `{python} f"{cramers_v:.2f}"` on a scale from 0 (no association) to 1. With more than 9,000 records, even a small association is highly significant.
+
+**Limitations.** All though the test establishes evidence of an association, it does not establish causality, and on its own it does not identify which individual sectors differ significantly (the residuals above only indicate where the gaps are largest). The test also assumes independent observations and does not account for potential confounding variables, particularly incident year: both the sector mix and the reporting rate change strongly over time (@fig-heatmap). We therefore extend our analysis using logistic regression.
+
+### Test 2: Does sector matter once the period is held fixed? {#sec-test2}
+
+**Objective and methodological justification.** While the chi-square test establishes evidence of an association between industry sector and reporting, it does take into account the temporal structure of the dataset. Our exploratory analysis indicates that both the distribution of incidents across sectors and the availability of monetary loss information vary over time. Consequently, some of the observed sector differences may be attributable to differences in the years in which incidents occurred. We employ binary logistic regression [@hosmer2013] because our dependent variable, reporting status, is binary. Unlike ordinary least squares regression, logistic regression models probabilities within the interval from zero to one and allows us to investigate the association between multiple explanatory variables and a binary outcome.
+
+**Model specification.** The dependent variable equals 1 when a monetary loss amount is available and 0 otherwise. Industry sector is included as a categorical explanatory variable, with Health care as the reference category because it is the largest sector in our dataset (`{python} fmt_int(ct.loc['Health care'].sum())` records). Incident year enters as a categorical *period* (up to 2012, 2013–16, 2017–20, 2021+), the periods of @fig-heatmap. In our progress update, year entered as a numerical variable, that is, as a straight line. @fig-time shows that reporting does not change linearly (it is high in 2010–2016 and collapses after 2020), so we now use periods and keep the straight-line model as a comparison. For record $i$ in sector $s$ and period $t$,
+$$\log \frac{P(\text{reported}_i)}{1 - P(\text{reported}_i)} = \beta_0 + \beta_s + \gamma_t .$$
+The sample consists of the `{python} fmt_int(N10)` records of the ten largest sectors. All of them have a known incident year, so no record is dropped: the sample is smaller than the full `{python} fmt_int(n_inc)` records only because of the restriction to the ten largest sectors. The model parameters are estimated using maximum likelihood estimation. To facilitate interpretation, we exponentiate the estimated coefficients to obtain odds ratios and their corresponding 95% confidence intervals.
+
+**Statistical inference.** For each coefficient, the null hypothesis states that the coefficient equals zero, corresponding to an odds ratio of one. The alternative hypothesis states that the coefficient differs from zero. An odds ratio greater than one indicates higher odds of observing monetary loss information relative to the reference category, holding the other explanatory variables constant.
+
+- *Individual sectors (Wald z-tests):* for each sector $s$, $H_0$: $\beta_s = 0$ (odds ratio = 1, same odds as Health care in the same period) against $H_1$: $\beta_s \neq 0$. Because we test nine sectors, we adjust the p-values with the Holm method.
+- *Overall sector effect (likelihood-ratio test):* $H_0$: $\beta_s = 0$ for all nine sectors, so sector adds nothing once period is in the model, against $H_1$: at least one $\beta_s \neq 0$. The statistic $LR = 2(\ell_{\text{full}} - \ell_{\text{period only}})$ follows a chi-square distribution with 9 degrees of freedom under $H_0$.
+
+The model assumes independent records, enough reported losses in every sector (at least 8 in each), and the same sector effect in every period.
 
 ```{python}
-#| label: odds-ratios
-ci=model.conf_int()
-out=pd.DataFrame({
-    "odds_ratio": np.exp(model.params),
-    "ci_low": np.exp(ci[0]),
-    "ci_high": np.exp(ci[1]),
-    "p": model.pvalues,
-}).round(3)
-out.index=out.index.str.replace(r"C\(sector_name, Treatment\('Health care'\)\)\[T\.|\]", "", regex=True)
-print(out.drop("Intercept"))
+#| label: test2
+m = sub10.copy()
+m["reported"] = m["reported"].astype(int)
+m["period"] = pd.Categorical(pd.cut(m["year"].astype(int), bins=[0, 2012, 2016, 2020, 2100],
+                                    labels=PERIODS), categories=PERIODS)
+m["year_c"] = m["year"].astype(int) - 2010          # centred so the intercept is interpretable
+SECTOR = "C(sector_name, Treatment('Health care'))"
+
+fit_full = smf.logit(f"reported ~ {SECTOR} + C(period)", data=m).fit(disp=0)
+fit_period = smf.logit("reported ~ C(period)", data=m).fit(disp=0)
+fit_linear = smf.logit(f"reported ~ {SECTOR} + year_c", data=m).fit(disp=0)
+m_pre = m[m["period"] != "2021+"].copy()
+m_pre["period"] = m_pre["period"].cat.remove_unused_categories()
+fit_pre = smf.logit(f"reported ~ {SECTOR} + C(period)", data=m_pre).fit(disp=0)
+
+lr_stat = 2 * (fit_full.llf - fit_period.llf)
+lr_df = int(fit_full.df_model - fit_period.df_model)
+lr_p = stats.chi2.sf(lr_stat, lr_df)
+
+
+def odds_table(fit):
+    ci = fit.conf_int()
+    out = pd.DataFrame({"OR": np.exp(fit.params), "lo": np.exp(ci[0]),
+                        "hi": np.exp(ci[1]), "p": fit.pvalues})
+    out.index = (out.index.str.replace(r"C\(sector_name, Treatment\('Health care'\)\)\[T\.", "", regex=True)
+                          .str.replace(r"C\(period\)\[T\.", "Period ", regex=True)
+                          .str.replace("]", "", regex=False))
+    return out.drop(index="Intercept")
+
+
+or_full, or_pre, or_lin = odds_table(fit_full), odds_table(fit_pre), odds_table(fit_linear)
+sectors9 = [s for s in or_full.index if not s.startswith("Period")]
+or_full.loc[sectors9, "p_holm"] = multipletests(or_full.loc[sectors9, "p"], method="holm")[1]
+
+print(f"Likelihood-ratio test for the sector block: LR = {lr_stat:.1f}, df = {lr_df}, p = {lr_p:.1e}")
+print(f"AIC: period model {fit_full.aic:.1f} vs linear-year model {fit_linear.aic:.1f}")
+print(f"McFadden pseudo R-squared (period model): {fit_full.prsquared:.3f}")
 ```
-
-After controlling for year, Finance & insurance (odds ratio 2.7, 95% CI [1.9, 3.9]) and Retail (odds ratio 2.3, 95% CI [1.5, 3.6]) have significantly higher odds of disclosing a loss than Health care (p < 0.001 for both). The other sectors, including Education (0.66) and Public administration (0.73), are not significantly different from Health care, so their differences are small and uncertain. The sector differences are therefore not explained by incident year alone.
-
-The coefficient of year is -0.095, an odds ratio of 0.91 (p < 0.001): holding sector constant, each additional year is associated with about 9% lower odds of disclosure. This trend should be interpreted with caution, because recent incidents may not yet have their losses recorded. The pseudo-$R^2$ is only 0.039, which is low but expected when only about 3% of records are positive. It means that sector and year explain little of who discloses, so the model describes patterns in disclosure rather than predicting it well.
-
-Since almost no losses are recorded from 2021 onward, we also refit the model without these incidents.
 
 ```{python}
-#| label: sensitivity-check
-m2=m[m["year"]<=2020]
-model2=smf.logit(
-    "disclosed ~ C(sector_name, Treatment('Health care')) + year", data=m2
-).fit()
-ci2=model2.conf_int()
-out2=pd.DataFrame({
-    "odds_ratio": np.exp(model2.params),
-    "ci_low": np.exp(ci2[0]),
-    "ci_high": np.exp(ci2[1]),
-    "p": model2.pvalues,
-}).round(3)
-out2.index=out2.index.str.replace(r"C\(sector_name, Treatment\('Health care'\)\)\[T\.|\]", "", regex=True)
-print(out2.drop("Intercept"))
+#| label: tbl-logit
+#| tbl-cap: "Odds ratios (95% CI) for a reported loss, relative to Health care in the same period. Main model on all years, Holm-adjusted p-values for the nine sector comparisons, and the same model without incidents from 2021 onward."
+def ci_str(r):
+    return f"{r.OR:.2f} ({r.lo:.2f} to {r.hi:.2f})"
+
+rows = []
+for term in or_full.index:
+    r = or_full.loc[term]
+    holm = r.get("p_holm", np.nan)
+    p_dec = holm if not np.isnan(holm) else r.p
+    rows.append({
+        "Term": term,
+        "OR (95% CI), all years": ci_str(r),
+        "p (Holm for sectors)": "< 0.001" if p_dec < 0.001 else f"{p_dec:.3f}",
+        "Decision at 5%": "Reject H0" if p_dec < 0.05 else "Fail to reject",
+        "OR (95% CI), up to 2020": ci_str(or_pre.loc[term]) if term in or_pre.index else "—",
+    })
+logit_tbl = pd.DataFrame(rows).set_index("Term")
+display(Markdown(logit_tbl.to_markdown(disable_numparse=True)))
 ```
 
-The results are mostly stable, with one change. Finance & insurance (odds ratio 2.9) and Retail (odds ratio 2.3) are almost unchanged, so they are still more likely to disclose than Health care. Education moves from 0.66 to 1.01: its low rate most likely came from its many 2021+ records, where nobody has a loss recorded, and without them it looks like Health care. The year effect is weaker, from about 9% to about 6% fewer odds per year (odds ratio 0.94, p = 0.002), but it remains significant, so the decline is also present before 2021. Finally, we have assumed that the effect of year is linear, and we have not yet tested this assumption.
+**Results and interpretation.** The likelihood-ratio test gives LR = `{python} f"{lr_stat:.1f}"` on `{python} lr_df` degrees of freedom, p = `{python} f"{lr_p:.1e}"`, so we reject the null hypothesis that sector adds nothing once period is held fixed. @tbl-logit lists the individual odds ratios.
 
-## Do loss amounts differ across sectors?
+- *Sectors:* after the Holm adjustment, `{python} " and ".join(or_full.loc[sectors9][or_full.loc[sectors9, "p_holm"] < 0.05].index)` reject $H_0$. After controlling for the period, Finance & insurance exhibits an odds ratio of `{python} f"{or_full.loc['Finance & insurance', 'OR']:.2f}"` (95% CI `{python} f"[{or_full.loc['Finance & insurance', 'lo']:.2f}, {or_full.loc['Finance & insurance', 'hi']:.2f}]"`) and Retail an odds ratio of `{python} f"{or_full.loc['Retail', 'OR']:.2f}"` (95% CI `{python} f"[{or_full.loc['Retail', 'lo']:.2f}, {or_full.loc['Retail', 'hi']:.2f}]"`). These findings suggest that sector differences in reporting cannot be explained entirely by differences in incident year. The other sectors are not distinguishable from Health care; in particular, the low raw rate of Education (@fig-sector-rate) disappears once period is held fixed (odds ratio `{python} f"{or_full.loc['Education', 'OR']:.2f}"`), because more than half of its records are from 2021 onward.
+- *Period:* compared with the years up to 2012, the odds are similar in 2013–16, lower in 2017–20 (odds ratio `{python} f"{or_full.loc['Period 2017-20', 'OR']:.2f}"`), and close to zero from 2021 (`{python} f"{or_full.loc['Period 2021+', 'OR']:.2f}"`). This temporal pattern should be interpreted cautiously, as recent incidents may not yet have complete financial information.
+- *Comparison with a linear year trend:* with year as a straight line, as in our progress update, Finance & insurance has an odds ratio of `{python} f"{or_lin.loc['Finance & insurance', 'OR']:.3f}"` (95% CI `{python} f"[{or_lin.loc['Finance & insurance', 'lo']:.3f}, {or_lin.loc['Finance & insurance', 'hi']:.3f}]"`) and Retail of `{python} f"{or_lin.loc['Retail', 'OR']:.3f}"` (95% CI `{python} f"[{or_lin.loc['Retail', 'lo']:.3f}, {or_lin.loc['Retail', 'hi']:.3f}]"`). The year coefficient is `{python} f"{np.log(or_lin.loc['year_c', 'OR']):.3f}"`, an odds ratio of `{python} f"{or_lin.loc['year_c', 'OR']:.3f}"`: holding sector constant, each additional year is associated with an approximately `{python} f"{(1 - or_lin.loc['year_c', 'OR']) * 100:.1f}"`% reduction in the odds of observing monetary loss information. The sector conclusions are the same in both models, but the period model fits better (AIC `{python} f"{fit_full.aic:.0f}"` vs `{python} f"{fit_linear.aic:.0f}"`).
+- *Sensitivity:* without incidents from 2021 onward, the sector odds ratios are almost unchanged (right-hand column of @tbl-logit), so the recording lag does not drive the sector result.
 
-Having studied which records disclose a loss, we now ask whether the disclosed loss amounts differ across sectors. The exploratory analysis shows strongly right-skewed losses, extreme values and a large spread within each sector (Figures 1 and 4). A conventional analysis of variance compares means and assumes approximately normal data, so it would be dominated by a few very large losses. We therefore use the Kruskal-Wallis test, a rank-based alternative: all amounts are pooled and ranked, and the test compares the average ranks of the sectors.
+The McFadden pseudo $R^2$ is only `{python} f"{fit_full.prsquared:.3f}"`. This is common when only about 3% of outcomes are positive, but it means that sector and period explain little of *which* incidents end up with a reported loss. Other factors, which our data do not contain, dominate.
 
-The null hypothesis is that the distribution of loss amounts is the same in all sectors, and the alternative is that at least one sector differs. We apply the test to the five sectors with at least 15 usable loss amounts in Swiss francs (Finance & insurance 60, Health care 68, Information 20, Public administration 52 and Retail 27), which gives $5-1=4$ degrees of freedom. The conversion to Swiss francs is described in the preprocessing section.
+**Limitations.** The model assumes the same sector effect in every period, whereas @fig-heatmap suggests that the Finance and Retail advantage shrinks after 2016. An interaction model would need more reported losses than we have per cell. "Unknown" is a missing-data category, not a sector, so its odds ratio has no substantive meaning.
+
+### Test 3: Do loss sizes differ across sectors? {#sec-test3}
+
+**Objective and methodological justification.** Having investigated the availability of monetary loss information, we now examine whether the distribution of reported loss amounts differs across industry sectors. The exploratory analysis reveals a strongly right-skewed distribution of monetary losses, substantial within-sector variability and extreme observations (@fig-dist, @fig-size-sector). These characteristics motivate the use of a rank-based non-parametric approach rather than a conventional analysis of variance, which compares means, assumes approximately normal data and would be dominated by a few very large losses. We therefore employ the Kruskal-Wallis test [@kruskal1952], which compares independent groups using the ranks of the pooled observations and does not require normally distributed loss amounts.
+
+**Statistical hypotheses.** The null hypothesis states that the distributions of reported monetary losses are identical across the selected sectors. The alternative hypothesis states that at least one sector has a different distribution, that is, its losses tend to be systematically larger or smaller than in another sector.
+
+**Implementation.** We restrict the analysis to the five sectors containing at least 15 usable monetary loss observations. All loss amounts are expressed in Swiss francs following the currency conversion procedure described in the preprocessing section. The observations are pooled and ranked, and the test statistic measures differences in rank distributions across sectors. With $\bar R_s$ the mean rank of sector $s$, $n_s$ its size and $n$ the total number of losses,
+$$H = \frac{12}{n(n+1)} \sum_s n_s \left(\bar R_s - \frac{n+1}{2}\right)^2 .$$
+Under $H_0$, $H$ follows approximately a chi-square distribution with $5 - 1 = 4$ degrees of freedom; the 5% critical value is `{python} f"{stats.chi2.ppf(0.95, 4):.2f}"`. The test assumes independent observations, and it can be read as a comparison of medians only if the distributions have similar shapes, which is roughly the case on the log scale. As an effect size we report $\varepsilon^2 = H / (n - 1)$, and to see which sectors differ we run Dunn's pairwise test [@dunn1964] with Holm-adjusted p-values for the 10 pairs.
 
 ```{python}
-#| label: kruskal-wallis
-#do the loss distributions differ across sectors? (rank-based test, no normality assumption)
-groups=[u.loc[u["sector_name"]==s, "amount_chf"] for s in keep]
-stat,p=kruskal(*groups)
-print(f"H={stat:.1f}, df={len(groups)-1}, p={p:.3f}")
-print(u[u["sector_name"].isin(keep)].groupby("sector_name")["amount_chf"].median().round())
+#| label: test3
+u5 = u[u["sector_name"].isin(KEEP5)].copy()
+groups = [u5.loc[u5["sector_name"] == s, "amount_chf"] for s in order]
+H, p_kw = stats.kruskal(*groups)
+n5 = len(u5)
+eps2 = H / (n5 - 1)                       # epsilon-squared effect size
+crit_kw = stats.chi2.ppf(0.95, len(groups) - 1)
+
+# Dunn's test: z = (mean rank_i - mean rank_j) / SE, with a tie correction.
+u5["rank"] = stats.rankdata(u5["amount_chf"])
+_, tie_counts = np.unique(u5["amount_chf"], return_counts=True)
+tie_corr = (tie_counts ** 3 - tie_counts).sum() / (12 * (n5 - 1))
+mean_rank = u5.groupby("sector_name")["rank"].mean()
+size = u5["sector_name"].value_counts()
+pairs = []
+for i, a in enumerate(order):
+    for b in order[i + 1:]:
+        se = np.sqrt((n5 * (n5 + 1) / 12 - tie_corr) * (1 / size[a] + 1 / size[b]))
+        z = (mean_rank[b] - mean_rank[a]) / se
+        pairs.append({"Pair": f"{b} vs {a}", "z": z, "p": 2 * stats.norm.sf(abs(z))})
+dunn = pd.DataFrame(pairs)
+dunn["p_holm"] = multipletests(dunn["p"], method="holm")[1]
+dunn = dunn.sort_values("p").set_index("Pair")
+
+print(f"H = {H:.1f}, df = {len(groups) - 1}, p = {p_kw:.3f}, critical value = {crit_kw:.2f}")
+print(f"epsilon-squared = {eps2:.3f}")
+print("\nDunn pairwise tests (Holm-adjusted):")
+print(dunn.round(3).to_string())
+n_sig_pairs = int((dunn["p_holm"] < 0.05).sum())
 ```
 
-The test gives $H = 9.9$ with 4 degrees of freedom and p = 0.042. At the 5% level we reject the null hypothesis, but the p-value is close to the threshold, so the evidence that loss amounts differ across sectors is weak. Median losses range from about CHF 109,000 in Public administration to CHF 612,000 in Finance & insurance, yet the spread within each sector is much larger than the gaps between the medians (Figure 4). Sector alone therefore carries limited information about the size of an individual loss.
+**Results and interpretation.** The test gives H = `{python} f"{H:.1f}"` on 4 degrees of freedom and p = `{python} f"{p_kw:.3f}"`, just above the critical value of `{python} f"{crit_kw:.2f}"`. At the 5% level we reject the null hypothesis, but not at the 1% level, so the evidence that loss amounts differ across sectors is weak. The effect size is small ($\varepsilon^2$ = `{python} f"{eps2:.3f}"`, i.e. sector accounts for about `{python} f"{eps2:.0%}"` of the variation in ranks). After the Holm adjustment, `{python} "no pair of sectors differs significantly" if n_sig_pairs == 0 else f"{n_sig_pairs} pair(s) of sectors differ significantly ({', '.join(dunn.index[dunn['p_holm'] < 0.05])})"`; the smallest adjusted p-value is `{python} f"{dunn['p_holm'].min():.3f}"`, for `{python} dunn.index[0]`. Together with the overlapping bootstrap intervals in @fig-size-sector, this indicates that sector differences in loss size are small relative to the spread within sectors, so sector alone carries limited information about the size of an individual loss.
 
-**Limitations.** The test does not say which sectors differ. This would require pairwise post-hoc comparisons (for example Dunn's test) with a correction for multiple testing. It also compares whole rank distributions rather than testing directly whether medians are equal. Most importantly, it uses only the records with a usable loss amount, so the results cannot be generalised to all data breaches. This is the question we address with the Monte Carlo study in the next phase.
+**Limitations.** The test ignores year, which is related to both sector and reporting, and uses only five sectors. Larger losses may also be reported more often in some sectors than in others, which would change the comparison in ways no test on reported data can detect. Most importantly, the test uses only the records with a usable loss amount, so its results cannot be generalised to all data breaches. This is the problem that Section [-@sec-mc] studies.
+
+### Summary of the Tests
+
+```{python}
+#| label: tbl-tests
+#| tbl-cap: "Summary of the hypothesis tests at the 5% level."
+summary_tests = pd.DataFrame([
+    ["1. Chi-square", "Reporting independent of sector", f"χ² = {chi2:.1f} (df {dof})",
+     f"{p_chi:.1e}", f"Cramér's V = {cramers_v:.2f}", "Reject H0"],
+    ["2. Logistic, sector block (LR)", "Sector adds nothing given period", f"LR = {lr_stat:.1f} (df {lr_df})",
+     f"{lr_p:.1e}", f"OR Finance {or_full.loc['Finance & insurance', 'OR']:.1f}, Retail {or_full.loc['Retail', 'OR']:.1f}",
+     "Reject H0"],
+    ["3. Kruskal-Wallis", "Same loss distribution in five sectors", f"H = {H:.1f} (df 4)",
+     f"{p_kw:.3f}", f"ε² = {eps2:.3f}", "Reject H0 (weak)"],
+], columns=["Test", "H0", "Statistic", "p-value", "Effect size", "Decision"]).set_index("Test")
+display(Markdown(summary_tests.to_markdown(disable_numparse=True)))
+```
+
+Together, the tests show that reporting is not random with respect to sector and period, and that loss sizes differ only weakly across sectors. All three tests assume that records are independent. However, incidents coded from the same news source or the same large event may be clustered, which would make the p-values somewhat too small. Given how large the chi-square and likelihood-ratio statistics are, this does not change our conclusions for Tests 1 and 2, but it does make the borderline result of Test 3 less secure.

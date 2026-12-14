@@ -1,20 +1,12 @@
-# Conclusion
+## Answers to the Research Questions and Final Analysis
 
-## Summary
+### RQ1: Which records include a loss amount?
 
-When we first started this project, our aim was to predict the financial cost of a data breach. As we explored the VERIS Community Database (VCDB), we found that only 324 of the 10,047 reviewed incidents included a monetary loss. This led us to reconsider our initial objective. Before using these amounts to estimate the cost of a typical breach, we wanted to understand which incidents they represented and how much the missing information could affect our estimates.
+Loss amounts were more frequently available in Finance and Insurance and Retail than in Health Care, and less frequently available for recent incidents. The chi-square test showed an association between sector and the availability of a loss amount across the ten largest sector categories ($p < 0.001$). We then used logistic regression to compare records from the same period. The estimated odds of finding a loss amount were `{python} f"{or_full.loc['Finance & insurance', 'OR']:.1f}"` times as high in Finance and Insurance and `{python} f"{or_full.loc['Retail', 'OR']:.1f}"` times as high in Retail as in Health Care (`{python} f"{or_lin.loc['Finance & insurance', 'OR']:.1f}"` and `{python} f"{or_lin.loc['Retail', 'OR']:.1f}"` when year enters as a straight line). Both differences persisted when we excluded incidents from 2021 onwards.
 
-**RQ1. Which breach reports disclose a loss amount?**
+These differences changed the composition of our sample. After checking the amounts and converting them into Swiss francs, we retained `{python} n_use` usable losses. Finance and Insurance accounted for `{python} f"{(df['sector_name'] == 'Finance & insurance').mean():.1%}"` of all reviewed incidents but `{python} f"{(u['sector_name'] == 'Finance & insurance').mean():.1%}"` of these losses. This raised a second question. Did the sectors most heavily represented in the sample also tend to report larger losses?
 
-Loss amounts were more frequently available in Finance and Insurance and Retail than in Health Care, and less frequently available for recent incidents. The chi-square test showed an association between sector and disclosure across the ten largest sector categories ($p < 0.001$). We then used logistic regression to compare records from the same incident year. The estimated odds of finding a loss amount were 2.7 times as high in Finance and Insurance and 2.3 times as high in Retail as in Health Care. Both differences persisted when we excluded incidents from 2021 onwards.
-
-These differences changed the composition of our sample. After checking the amounts and converting them into Swiss francs, we retained 322 usable losses. Finance and Insurance accounted for 8.9% of all reviewed incidents but 18.6% of these losses. This raised a second question. Did the sectors most heavily represented in the sample also tend to report larger losses?
-
-**RQ2. Do loss sizes vary significantly across sectors?**
-
-We found evidence of differences in reported loss distributions at the 5% level, although the result was sensitive to how we treated missing currencies. Among the five sectors with at least 15 usable amounts, median losses ranged from approximately CHF 109,000 in Public Administration to CHF 612,000 in Finance and Insurance. Individual losses nevertheless overlapped considerably across sectors.
-
-The Kruskal–Wallis test gave $p = 0.042$ for 227 observations. When we excluded losses for which we had assumed USD and retained the same five sectors, the sample fell to 161 observations and the p-value rose to 0.053. The test provides limited evidence of an overall difference. It does not establish which pairs of sectors differ or whether the differences arise specifically from their medians.
+### RQ2: Do reported losses differ across sectors?
 
 ```{python}
 #| label: rq2-currency-sensitivity
@@ -37,34 +29,50 @@ rq2_main = rq2_test(rq2_sample)
 rq2_sensitivity = rq2_test(rq2_known)
 ```
 
-**RQ3. How far can we trust the typical-loss estimate?**
+We found evidence of differences in reported loss distributions at the 5% level, although the result was sensitive to how we treated missing currencies. Among the five sectors with at least 15 usable amounts, median losses ranged from approximately CHF `{python} f"{round(boot_tbl['median'].min(), -3):,.0f}"` in Public Administration to CHF `{python} f"{round(boot_tbl['median'].max(), -3):,.0f}"` in Finance and Insurance. Individual losses nevertheless overlapped considerably across sectors.
 
-The median of approximately CHF 244,000 describes the 322 usable losses. Whether it also represents all 10,047 incidents depends on which losses are missing. Our Monte Carlo results suggest that adjusting for sector can improve the estimate when reporting varies across sectors, but substantial bias can remain when reporting also depends on loss size.
+The Kruskal–Wallis test gave $p =$ `{python} f"{rq2_main[2]:.3f}"` for `{python} rq2_main[0]` observations. When we excluded losses for which we had assumed USD and retained the same five sectors, the sample fell to `{python} rq2_sensitivity[0]` observations and the p-value rose to `{python} f"{rq2_sensitivity[2]:.3f}"`. The test provides limited evidence of an overall difference. `{python} "Dunn's pairwise comparisons found no pair of sectors that differs after the Holm correction" if n_sig_pairs == 0 else "Only " + str(n_sig_pairs) + " pair(s) of sectors differ after the Holm correction"`, and the test does not show whether the differences arise specifically from their medians.
 
-## What the Monte Carlo simulation tells us
+### RQ3: How far can the reported median be trusted?
 
-Our main question was whether observing only 3.2% of losses is enough to estimate the median reliably. We simulated 1,000 populations of 10,047 incidents and held the expected number of reported losses at 324 across five scenarios. This allowed us to see how much the estimate could change solely because different losses became visible.
+The median of approximately CHF `{python} f"{round(med_chf, -3):,.0f}"` describes the `{python} n_use` usable losses. Whether it also represents all `{python} fmt_int(n_inc)` incidents depends on which losses are missing. Our Monte Carlo results suggest that adjusting for sector can improve the estimate when reporting varies across sectors, but substantial bias can remain when reporting also depends on loss size.
 
-When every loss had the same chance of being reported (MCAR), the median estimate was close to the true value across repetitions. Yet the middle 90% of estimates ranged from 71% to 143% of the true median. Even a representative sample of this size could therefore give a fairly imprecise estimate.
+## What the Monte Carlo Simulation Tells Us
 
-When reporting varied by sector alone (MAR), restoring the original sector shares reduced the typical overestimate from 11.2% to 1.2%. The overall error on the log scale remained almost unchanged, however, with RMSE moving from 0.230 to 0.233. Weighting reduced systematic bias at the cost of greater variability across samples.
+Our main question was whether observing only `{python} f"{n_rep / n_inc:.1%}"` of losses is enough to estimate the median reliably. We simulated `{python} f"{R:,}"` populations of `{python} fmt_int(n_inc)` incidents and held the expected number of reported losses at `{python} n_rep` across five scenarios. This allowed us to see how much the estimate could change solely because different losses became visible.
 
-The strongest contrast emerged when larger losses were more likely to be reported (MNAR). We tested three strengths of this effect. Even under the mildest assumption, the typical weighted estimate was 2.06 times the true median. Weighting can restore a sector's share of the sample, but it cannot recover the smaller losses missing within that sector.
+When every loss had the same chance of being reported (MCAR), the median estimate was close to the true value across repetitions. Yet the middle 90% of estimates ranged from `{python} f"{mcar_lo:.0%}"` to `{python} f"{mcar_hi:.0%}"` of the true median. Even a representative sample of this size could therefore give a fairly imprecise estimate.
 
-This distinction matters for the VCDB. Finance and Insurance was overrepresented among usable losses and had the highest observed median of the five sectors compared. Restoring the sector shares of all reviewed incidents lowered our estimate from **CHF 243,996.50 to CHF 192,512**. The **21.1% decrease** measures sensitivity to sector composition. The simulation shows why we cannot conclude that the lower figure is closer to the true median without knowing how loss size affects reporting within each sector.
+When reporting varied by sector alone (MAR), restoring the original sector shares reduced the typical overestimate from `{python} f"{rv('MAR (sector)', 'naive') - 1:.1%}"` to `{python} f"{rv('MAR (sector)', 'sector-weighted') - 1:.1%}"`. The overall error on the log scale remained almost unchanged, however, with RMSE moving from `{python} f"{rv('MAR (sector)', 'naive', 'rmse_log'):.3f}"` to `{python} f"{rv('MAR (sector)', 'sector-weighted', 'rmse_log'):.3f}"`. Weighting reduced systematic bias at the cost of greater variability across samples.
+
+The strongest contrast emerged when larger losses were more likely to be reported (MNAR). We tested three strengths of this effect. Even under the mildest assumption, the typical weighted estimate was `{python} f"{mnar_w[0]:.2f}"` times the true median. Weighting can restore a sector's share of the sample, but it cannot recover the smaller losses missing within that sector.
+
+This distinction matters for the VCDB. Finance and Insurance was overrepresented among usable losses and had the highest observed median of the five sectors compared. Restoring the sector shares of all reviewed incidents lowered our estimate from **CHF `{python} f"{med_chf:,.2f}"` to CHF `{python} f"{real_w_median:,.0f}"`**. The **`{python} f"{1 - real_w_median / med_chf:.1%}"` decrease** measures sensitivity to sector composition. The simulation shows why we cannot conclude that the lower figure is closer to the true median without knowing how loss size affects reporting within each sector.
+
+# Conclusion {#sec-conclusion}
+
+## Summary
+
+Upon commencement of this project, our initial aim was to predict the financial cost of a data breach. As we further explored the VERIS Community Database (VCDB), we found that only `{python} n_rep` of the `{python} fmt_int(n_inc)` reviewed incidents included a monetary loss. This led us to reframe our objective. Before using these amounts to estimate the cost of a typical breach, we wanted to understand which incidents they represented, and how much the missing information could affect our estimates.
+
+What we found is that the reported losses tell us more about which incidents end up with a loss figure than about the typical breach. Loss amounts are more often available in some sectors and periods than in others, sector explains little of how large a loss is, and the median of about CHF `{python} f"{round(med_chf, -3):,.0f}"` can only be trusted under assumptions about missing losses that the VCDB alone cannot check.
 
 ## Limitations
 
 There are two stages at which information can be missing from our analysis. Some breaches may never enter the VCDB, and those that do may have incomplete financial information. In particular, the low reporting rates observed in recent years could reflect delays in assessing losses or changes in the sources used to document incidents. We therefore cannot infer from a missing amount that an organisation chose to withhold it.
 
-A further limitation concerns the 101 usable amounts for which the currency was unspecified. We assumed these amounts were in US dollars. Excluding them reduced the overall median by about 5%, from CHF 244,000 to CHF 232,000. Removing these records also reduces the precision of our sector comparisons, so we cannot attribute the change in the Kruskal–Wallis result solely to the currency assumption.
+A further limitation concerns the `{python} n_assumed` usable amounts for which the currency was unspecified. We assumed these amounts were in US dollars. Excluding them reduced the overall median by about `{python} f"{1 - med_known_ccy / med_chf:.0%}"`, from CHF `{python} f"{round(med_chf, -3):,.0f}"` to CHF `{python} f"{round(med_known_ccy, -3):,.0f}"`. Removing these records also reduces the precision of our sector comparisons, so we cannot attribute the change in the Kruskal–Wallis result solely to the currency assumption.
 
-Finally, we calibrated the simulated loss distributions using the reported amounts, which may themselves be affected by selection. Our simulations also assumed that every incident generated a positive loss and that, whenever reporting depended on loss size, larger losses were more likely to be observed. The VCDB alone cannot establish whether these assumptions hold. For this reason, the 21.1% difference between our estimates cannot be interpreted as a direct measure of the actual disclosure bias.
+Finally, we calibrated the simulated loss distributions using the reported amounts, which may themselves be affected by selection. Our simulations also assumed that every incident generated a positive loss and that, whenever reporting depended on loss size, larger losses were more likely to be observed. The VCDB alone cannot establish whether these assumptions hold. For this reason, the `{python} f"{1 - real_w_median / med_chf:.1%}"` difference between our estimates cannot be interpreted as a direct measure of the actual reporting bias.
 
 ## Future Work
 
-A useful next step would be to revisit recent incidents in a later release of the VCDB. By matching the same incidents across releases, we could measure how often missing amounts are added over time. This would help explain the decline in observed reporting rates and guide a comparison between our current sector weights and weights that also account for incident year.
+A valuable future direction would be to revisit recent incidents in a later release of the VCDB. By matching the same incidents across releases, we could measure how often missing amounts are added over time. This would help explain the decline in observed reporting rates and guide a comparison between our current sector weights and weights that also account for incident year.
 
 We could also extend the simulation to situations in which organisations are less likely to disclose particularly large losses. Comparing these scenarios with our current results would show when the reported median might underestimate the typical loss and whether sector weighting could make that error larger.
 
 Finally, access to anonymised insurance claims would allow us to compare reported losses with claims from similar sectors and years. We would need to account for deductibles and coverage limits, since an insurance payment may cover only part of a breach's financial cost. Such a comparison would help assess how far public breach data can support actuarial estimates of loss severity.
+
+## Use of Generative AI
+
+In the course of this project we used Claude [@claude2026], a large language model. The research questions, the overall methodology (the missing-data framework, the choice of statistical tests and the Monte Carlo study of missing-data mechanisms), the data choices, the preprocessing and the initial exploratory analysis,  were our own initiative and work. Claude was used to review our progress, taking into account the grader's constructive feedback. We also used it to check and rewrite our Monte Carlo simulation code, especially the correction of our sampling method. Substantial parts of the final report's text and analysis code, particularly the refinement of our hypothesis tests, equations in LaTeX, additional robustness checks and bibliography format, are altogether attributed to Claude. We assure to have reviewed, ran, and verified all code and outputs, and we take full responsibility for the content of this report.
