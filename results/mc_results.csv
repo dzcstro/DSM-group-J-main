@@ -1,0 +1,11 @@
+scenario,estimator,ratio_5%,ratio_median,ratio_95%,bias_log,mc_se,rmse_log
+MCAR,naive,0.706,1.004,1.427,-0.001,0.007,0.207
+MCAR,sector-weighted,0.707,1.013,1.432,0.002,0.007,0.212
+MAR (sector),naive,0.787,1.112,1.55,0.103,0.007,0.23
+MAR (sector),sector-weighted,0.679,1.012,1.441,0.001,0.007,0.233
+MNAR b=0.25,naive,1.508,2.096,2.944,0.748,0.006,0.776
+MNAR b=0.25,sector-weighted,1.482,2.063,2.969,0.73,0.007,0.759
+MNAR b=0.5,naive,3.175,4.424,6.267,1.489,0.007,1.504
+MNAR b=0.5,sector-weighted,3.007,4.245,6.171,1.452,0.007,1.468
+MNAR b=1.0,naive,14.25,19.879,27.95,2.986,0.007,2.993
+MNAR b=1.0,sector-weighted,12.692,18.246,25.919,2.899,0.007,2.907

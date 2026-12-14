@@ -57,12 +57,59 @@ execute:
   warning: false
   # Note: echo setting is controlled per-format above (HTML, PDF, DOCX)
 ---
+```{python}
+#| label: setup
+#| include: false
 
+import io
+import json
+import os
+import urllib.request
+import zipfile
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import matplotlib.ticker as mticker
+import seaborn as sns
+import statsmodels.formula.api as smf
+
+from scipy import stats
+from scipy.optimize import brentq
+from IPython.display import Markdown, display
+from statsmodels.stats.multitest import multipletests
+from statsmodels.stats.proportion import proportion_confint
+
+RAW_DIR = "../data/raw"
+PROCESSED_DIR = "../data/processed"
+RESULTS_DIR = "../results"
+
+os.makedirs(RAW_DIR, exist_ok=True)
+os.makedirs(PROCESSED_DIR, exist_ok=True)
+os.makedirs(RESULTS_DIR, exist_ok=True)
+
+def fmt_int(x):
+    return f"{int(round(x)):,}"
+
+def fmt_chf(x):
+    return f"CHF {int(round(x)):,}"
+
+def chf_axis(ax, axis="x"):
+    target = ax.xaxis if axis == "x" else ax.yaxis
+    target.set_major_locator(
+        mticker.LogLocator(base=10, numticks=12)
+    )
+    target.set_major_formatter(
+        mticker.FuncFormatter(
+            lambda v, _: f"{v:,.0f}" if v >= 1 else f"{v:g}"
+        )
+    )
+    target.set_minor_formatter(mticker.NullFormatter())
+```
 <!-- These are your sections, sections/_quarto_guide.qmd should be deleted -->
 
 {{< include sections/_introduction.qmd >}}
 {{< include sections/_data.qmd >}}
 {{< include sections/_eda.qmd >}}
 {{< include sections/_analysis.qmd >}}
-{{< include sections/_simulation.qmd >}}
+{{< include sections/_montecarlo.qmd >}}
 {{< include sections/_conclusion.qmd >}}

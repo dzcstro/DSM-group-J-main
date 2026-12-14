@@ -1,0 +1,311 @@
+## Monte Carlo Study of Missing-Data Mechanisms {#sec-mc}
+
+### Objective
+
+Only `{python} n_rep` of the `{python} fmt_int(n_inc)` reviewed VCDB records contain a monetary loss, and `{python} n_use` of these provide a usable CHF amount. RQ3 asks how far the median of the observed losses can be from the median across all records, and whether adjusting for sector composition helps. We cannot compute that gap directly, because the missing amounts are unknown. We therefore simulate populations in which every loss is known, and then vary which losses we observe. Note that the goal is not to predict losses, but to see how "wrong" the median can be. We follow the structure recommended by @morris2019 for simulation studies: aim, data-generating process, estimand, methods and performance measures.
+
+### Design
+
+The code below is the simulation from our companion notebook `notebooks/MonteCarloCode.ipynb`, which walks through it step by step. Because the report runs it on the same committed data file, the numbers here are identical to the notebook's. The only addition is the `tail` option of `make_world`, used for the heavy-tailed sensitivity run.
+
+```{python}
+#| label: mc-calibrate
+# Settings (as in the notebook).
+SEED = 2026    # fixing the seed means everyone gets exactly the same numbers
+R = 1000       # number of repetitions (artificial worlds) per setting
+N = n_inc
+n_reported = n_rep
+
+# Small sectors (fewer than 30 breaches) are pooled into "Other (small)".
+sector_counts = df["sector_name"].value_counts()
+small_sectors = sector_counts[sector_counts < 30].index
+df["sector_pool"] = df["sector_name"].where(~df["sector_name"].isin(small_sectors), "Other (small)")
+u["sector_pool"] = df.loc[u.index, "sector_pool"]
+
+# Real reporting rate of each sector (MAR weights) and number of breaches per sector.
+sector_rate = df.groupby("sector_pool")["disclosed"].mean()
+sector_size = df["sector_pool"].value_counts()
+
+# Lognormal calibration to the usable losses.
+log_losses = np.log(u["amount_chf"])
+mu = log_losses.mean()
+losses_per_sector = u["sector_name"].value_counts()
+big_sectors = losses_per_sector[losses_per_sector >= 15].index
+shift = (log_losses.groupby(u["sector_name"]).mean() - mu)[big_sectors]
+residuals = log_losses - u["sector_name"].map(shift).fillna(0)
+sigma_fit = residuals.std()
+
+shift_per_record = df["sector_name"].map(shift).fillna(0).to_numpy()
+sector_of_record = df["sector_pool"].to_numpy()
+
+print(f"pooled sectors: {list(small_sectors)} ({int((df['sector_pool'] == 'Other (small)').sum())} breaches)")
+print(f"mu = {mu:.2f} (log CHF), sigma = {sigma_fit:.2f}")
+print("sector shifts:", shift.round(2).to_dict())
+```
+
+```{python}
+#| label: mc-functions
+def make_world(rng, sigma, tail="normal"):
+    """Return an artificial 'true loss' (in CHF) for every one of the N breaches."""
+    if tail == "normal":
+        eps = rng.standard_normal(N)
+    else:                                         # Student-t with 4 df, rescaled to unit variance
+        eps = rng.standard_t(4, N) / np.sqrt(2)
+    return np.exp(mu + shift_per_record + sigma * eps)
+
+
+mar_weights = df["sector_pool"].map(sector_rate).to_numpy()   # MAR: each sector's real reporting rate
+MNAR_STRENGTH = {"MNAR b=0.25": 0.25, "MNAR b=0.5": 0.5, "MNAR b=1.0": 1.0}
+SCENARIOS = ["MCAR", "MAR (sector)"] + list(MNAR_STRENGTH)
+
+
+def reporting_weights(scenario, true_losses):
+    """Weight of every breach under the given scenario."""
+    if scenario == "MCAR":
+        return np.ones(N)                         # everyone equal
+    if scenario == "MAR (sector)":
+        return mar_weights                        # depends on the sector only
+    b = MNAR_STRENGTH[scenario]                   # MNAR: depends on the loss itself
+    z = (np.log(true_losses) - np.log(true_losses).mean()) / np.log(true_losses).std()
+    return np.exp(b * z)                          # bigger loss -> bigger weight
+
+
+def reveal_probabilities(weights, n_target=n_reported):
+    """Turn weights into probabilities that add up to about n_target (324)."""
+    gap = lambda c: np.minimum(1, c * weights).sum() - n_target
+    c = brentq(gap, 1e-12, 1e12)                  # finds the scaling factor c
+    return np.minimum(1, c * weights)
+
+
+def reveal(weights, coin_flips):
+    """True for the breaches whose loss is revealed (one biased coin flip each)."""
+    return coin_flips < reveal_probabilities(weights)
+
+
+def weighted_median(values, weights):
+    """The value where half of the total weight lies below."""
+    order = np.argsort(values)
+    values, weights = values[order], weights[order]
+    cumulative = np.cumsum(weights)
+    return values[np.searchsorted(cumulative, 0.5 * cumulative[-1])]
+
+
+def naive_estimate(revealed_losses):
+    return np.median(revealed_losses)
+
+
+def sector_weighted_estimate(revealed_losses, revealed_sectors):
+    """Each revealed loss counts as (breaches in its sector) / (revealed losses in its sector)."""
+    n_revealed = pd.Series(revealed_sectors).value_counts()
+    w = pd.Series(revealed_sectors).map(sector_size / n_revealed).to_numpy()
+    return weighted_median(revealed_losses, w)
+
+
+def one_repetition(seed, sigma, rep_number, tail="normal"):
+    """One new world, all five scenarios, both estimators; ratio = estimate / true median."""
+    rng = np.random.default_rng(seed)
+    world = make_world(rng, sigma, tail)
+    true_median = np.median(world)
+    coin_flips = rng.random(N)                    # same coin flips for every scenario
+    rows = []
+    for scenario in SCENARIOS:
+        revealed = reveal(reporting_weights(scenario, world), coin_flips)
+        losses, sectors = world[revealed], sector_of_record[revealed]
+        rows.append({"rep": rep_number, "scenario": scenario, "estimator": "naive",
+                     "ratio": naive_estimate(losses) / true_median, "n_revealed": revealed.sum()})
+        rows.append({"rep": rep_number, "scenario": scenario, "estimator": "sector-weighted",
+                     "ratio": sector_weighted_estimate(losses, sectors) / true_median,
+                     "n_revealed": revealed.sum()})
+    return rows
+
+
+def run_simulation(sigma, n_reps=R, tail="normal"):
+    seeds = np.random.SeedSequence(SEED).spawn(n_reps)
+    all_rows = []
+    for i, seed in enumerate(seeds):
+        all_rows += one_repetition(seed, sigma, i, tail)
+    return pd.DataFrame(all_rows)
+
+
+def summarise(ratios):
+    rows = []
+    for (scenario, estimator), g in ratios.groupby(["scenario", "estimator"], sort=False):
+        r = g["ratio"]
+        log_r = np.log(r)
+        low, mid, high = np.percentile(r, [5, 50, 95])
+        rows.append({"scenario": scenario, "estimator": estimator,
+                     "ratio_5%": low, "ratio_median": mid, "ratio_95%": high,
+                     "bias_log": log_r.mean(),
+                     "mc_se": log_r.std(ddof=1) / np.sqrt(len(r)),
+                     "rmse_log": np.sqrt((log_r ** 2).mean())})
+    return pd.DataFrame(rows).round(3)
+```
+
+**Population.** We retain the sector of each VCDB record. In each repetition we generate a positive loss in CHF for each record $i$ in sector $s$:
+
+$$
+\log L_i = \mu + \delta_s + \sigma Z_i,
+\qquad Z_i \stackrel{\mathrm{iid}}{\sim} \mathcal{N}(0,1).
+$$
+
+We estimate $\mu$ from the mean log loss among the `{python} n_use` usable amounts. For the five sectors with at least 15 usable amounts, $\delta_s$ is the difference between the sector and overall mean log losses. We set the other shifts to zero and estimate $\sigma$ from the sample standard deviation of the residuals (`{python} f"{sigma_fit:.2f}"`). This model assumes that every record has a positive loss and that sectors share the same residual dispersion. The observed sample supplies a plausible starting point, but its own selection bias may affect the calibration. The quantity we want to estimate is the true median of the `{python} fmt_int(n_inc)` simulated losses in each population.
+
+**Disclosure mechanisms.** We use the missing-data framework of @rubin1976. For reporting rates and weighting, we pool sectors with fewer than 30 **incident records** into one group, "Other (small)", which also contains the invalid codes 43, 93 and 99. This threshold serves a different purpose from the 15 **usable amounts** required to estimate a sector shift.
+
+| Mechanism | Relative weight $w_i$ | Interpretation |
+|:--|:--|:--|
+| MCAR | $1$ | Every incident has the same probability of being reported. |
+| MAR by sector | Observed sector reporting rate | Reporting depends on sector and is independent of loss size within sector. |
+| MNAR | $\exp(bz_i)$ | Larger losses are more likely to be reported, with $b$ equal to 0.25, 0.5 or 1. |
+
+Here $z_i$ is the standardized log loss within the simulated population. We set $p_i=\min(1,cw_i)$ and solve for $c$ so that $\sum_i p_i=`{python} n_rep`$. The realized sample size varies around `{python} n_rep`. We target the number of reported amounts because this experiment models reporting; we do not simulate the two subsequent cleaning exclusions. Because the data cannot identify the strength $b$, we test three values.
+
+**Estimators and performance measures.** For each of `{python} f"{R:,}"` independent populations, we use the same losses and uniform random draws across the five scenarios. This paired design makes differences between scenarios easier to interpret. A loss is observed when its draw falls below $p_i$. The **naive median** gives each observed loss equal weight. The **sector-weighted median** gives each observed record in sector $s$ weight $N_s/n_s$, where $N_s$ counts all sector records and $n_s$ counts those observed in that repetition. We take the first sorted loss at which cumulative weight reaches half the total.
+
+For repetition $r$, we divide the estimate by that population's true median, $R_r=\widehat m_r/m_r$. A ratio of 1 indicates exact agreement for that repetition. We summarize the ratios by their median and 5th and 95th percentiles. To compare systematic error and overall accuracy, we also compute
+
+$$
+e_r=\log R_r,\qquad
+\overline e=\frac{1}{B}\sum_{r=1}^B e_r,\qquad
+\mathrm{RMSE}_{\log}=\sqrt{\frac{1}{B}\sum_{r=1}^B e_r^2}.
+$$
+
+Mean log error treats a twofold overestimate and a twofold underestimate symmetrically. Its Monte Carlo standard error is the sample standard deviation of $e_r$ divided by $\sqrt{B}$. Every repetition has its own random numbers, generated from the master seed 2026, so all results are reproducible.
+
+**Sensitivity.** We repeat the experiment with a smaller and a larger residual standard deviation (2.0 and 3.5), and with a heavier-tailed distribution in which $Z_i$ follows a Student-t distribution with 4 degrees of freedom, rescaled to unit variance.
+
+### One Simulated World, Step by Step
+
+Before running 1,000 repetitions, @tbl-mc-one follows a single simulated world through the procedure. Each breach gets a weight: the bigger the weight, the more likely its loss is to be revealed. These weights are not probabilities; only the ratio between the largest and smallest weight matters, because they are rescaled so that about `{python} n_rep` losses are revealed. The larger that ratio, the more selective the reporting.
+
+```{python}
+#| label: tbl-mc-one
+#| tbl-cap: "One simulated world (seed 2026, fitted σ): how selective each mechanism is, how many losses one draw reveals, and how far the median of the revealed losses is from the true median of that world."
+rng = np.random.default_rng(SEED)
+world = make_world(rng, sigma_fit)
+coin_flips = rng.random(N)
+true_median_one = np.median(world)
+one = []
+for scen in SCENARIOS:
+    w = reporting_weights(scen, world)
+    revealed = reveal(w, coin_flips)
+    one.append({"Scenario": scen,
+                "Largest / smallest weight": f"{w.max() / w.min():,.0f}",
+                "Losses revealed": int(revealed.sum()),
+                "Median of revealed losses": fmt_chf(np.median(world[revealed])),
+                "Ratio to the truth": f"{np.median(world[revealed]) / true_median_one:.2f}"})
+display(Markdown(pd.DataFrame(one).to_markdown(index=False, disable_numparse=True)))
+```
+
+We know the true median of this world (`{python} fmt_chf(true_median_one)`), therefore we can see how far off the median of the revealed losses is. It is close to the real reported median because we built the artificial world from the real data. The number revealed varies a little around `{python} n_rep`, because each breach is revealed by its own biased coin flip. Under MCAR and MAR, the revealed median stays close to the truth, but under MNAR it is far too high, and the stronger the preference for large losses ($b$), the worse it becomes: if large losses are more likely to be reported, the reported losses are mostly large ones. This is only one draw, so the numbers are partly chance, which is why we repeat the experiment 1,000 times.
+
+```{python}
+#| label: mc-run
+# Main run and the three sensitivity runs (about a minute in total).
+ratios = run_simulation(sigma_fit)
+results = summarise(ratios)
+
+sens_runs = {f"σ = {s:.2f}" + (" (fitted)" if s == sigma_fit else ""): run_simulation(s)
+             for s in [2.0, sigma_fit, 3.5]}
+sens_runs[f"Student-t tail, σ = {sigma_fit:.2f}"] = run_simulation(sigma_fit, tail="t4")
+sens = pd.DataFrame({k: summarise(v).query("estimator == 'naive'").set_index("scenario")["ratio_median"]
+                     for k, v in sens_runs.items()}).loc[SCENARIOS]
+
+# exp(b*s) rule, with s the sd of the true log losses (spread plus sector shifts).
+s_true = np.sqrt(sigma_fit ** 2 + shift_per_record.var())
+sens["exp(b·s), fitted σ"] = pd.Series({k: np.exp(b * s_true) for k, b in MNAR_STRENGTH.items()})
+
+# Save the results in the same format as the notebook.
+results.to_csv(f"{RESULTS_DIR}/mc_results.csv", index=False)
+(sens.iloc[:, :3].round(2)
+     .set_axis([f"sigma = {x}" for x in [2.0, round(sigma_fit, 2), 3.5]], axis=1)
+     .rename_axis("scenario").to_csv(f"{RESULTS_DIR}/mc_sensitivity_sigma.csv"))
+mean_revealed = ratios.groupby("scenario")["n_revealed"].mean()
+print(f"{len(ratios):,} ratios stored ({R} repetitions x {len(SCENARIOS)} scenarios x 2 estimators); "
+      "results saved in the results/ folder")
+```
+
+### Results
+
+```{python}
+#| label: tbl-mc
+#| tbl-cap: "Monte Carlo results (R = 1,000 per setting, lognormal losses with the fitted σ). Ratios are estimate / true median; 1 means no error."
+show = results.rename(columns={"scenario": "Scenario", "estimator": "Estimator",
+                               "ratio_5%": "Ratio 5%", "ratio_median": "Ratio median",
+                               "ratio_95%": "Ratio 95%", "bias_log": "Bias (mean log ratio)",
+                               "mc_se": "MC s.e. of bias", "rmse_log": "RMSE (log ratio)"})
+for col in ["Ratio 5%", "Ratio median", "Ratio 95%"]:
+    show[col] = show[col].map("{:.2f}".format)
+for col in ["Bias (mean log ratio)", "MC s.e. of bias", "RMSE (log ratio)"]:
+    show[col] = show[col].map("{:.3f}".format)
+display(Markdown(show.to_markdown(index=False, disable_numparse=True)))
+```
+
+```{python}
+#| label: fig-mc
+#| fig-cap: "Ratio of the estimated to the true median in each scenario: median over 1,000 replications (point) and 5th to 95th percentile (bar). The dashed line marks no error. Logarithmic axis."
+fig, ax = plt.subplots(figsize=(8, 4.5))
+ypos = np.arange(len(SCENARIOS))
+for k, (est, colour) in enumerate([("naive", "C0"), ("sector-weighted", "C1")]):
+    r = results[results["estimator"] == est].set_index("scenario").loc[SCENARIOS]
+    y = ypos + (k - 0.5) * 0.25                   # small vertical offset so dots do not overlap
+    ax.errorbar(r["ratio_median"], y,
+                xerr=[r["ratio_median"] - r["ratio_5%"], r["ratio_95%"] - r["ratio_median"]],
+                fmt="o", color=colour, capsize=3, label=f"{est} median")
+ax.axvline(1, ls="--", color="grey", lw=1)        # dashed line = the truth
+ax.set_xscale("log")
+ax.set_xticks([0.5, 1, 2, 5, 10, 20, 30])
+ax.xaxis.set_major_formatter(mticker.FuncFormatter(lambda v, _: f"{v:g}"))
+ax.xaxis.set_minor_formatter(mticker.NullFormatter())
+ax.set_yticks(ypos)
+ax.set_yticklabels(SCENARIOS)
+ax.invert_yaxis()
+ax.set_xlabel("Estimated median / true median (log scale)")
+ax.legend(frameon=False, loc="upper right")
+plt.tight_layout()
+plt.show()
+```
+
+In @fig-mc, the dashed vertical line represents the truth, the dots show the typical (median) ratio over the 1,000 repetitions, and the horizontal bars cover the middle 90% of repetitions. The x-axis is logarithmic, so equal distances mean equal multiples.
+
+```{python}
+#| label: tbl-mc-sens
+#| tbl-cap: "Sensitivity of the naive median ratio (median over 1,000 replications) to the spread σ and to a heavier-tailed loss distribution. The last column gives the approximation exp(b·s) for the MNAR rows, with s the standard deviation of the true log losses."
+display(Markdown(sens.apply(lambda c: c.map(lambda v: "—" if pd.isna(v) else f"{v:.2f}"))
+                     .rename_axis("Scenario").to_markdown(disable_numparse=True)))
+```
+
+```{python}
+#| label: real-weighted
+#| include: false
+# Both estimators applied to the real usable losses (same pooled sectors as the simulation).
+real_w_median = sector_weighted_estimate(u["amount_chf"].to_numpy(), u["sector_pool"].to_numpy())
+```
+
+The Monte Carlo standard error of the bias is at most `{python} f"{results['mc_se'].max():.3f}"` in every setting, which is under 1% on the ratio scale, so 1,000 repetitions are enough. The mean number of revealed losses is between `{python} f"{mean_revealed.min():.0f}"` and `{python} f"{mean_revealed.max():.0f}"`, matching the `{python} n_rep` of the real data.
+
+### Interpretation
+
+```{python}
+#| include: false
+def rv(scen, est, col="ratio_median"):
+    return results.query("scenario == @scen and estimator == @est")[col].iloc[0]
+
+mcar_lo, mcar_hi = rv("MCAR", "naive", "ratio_5%"), rv("MCAR", "naive", "ratio_95%")
+mnar = [rv(k, "naive") for k in MNAR_STRENGTH]
+mnar_w = [rv(k, "sector-weighted") for k in MNAR_STRENGTH]
+SHIFT, SIGMA, sd_log = shift.to_dict(), sigma_fit, s_true
+```
+
+**MCAR.** The naive median ratio is `{python} f"{rv('MCAR', 'naive'):.3f}"`. Even with random reporting, the middle 90% of estimates range from `{python} f"{mcar_lo:.3f}"` to `{python} f"{mcar_hi:.3f}"` times the true median. The wide range in @fig-mc illustrates the uncertainty associated with observing only about 3% of a highly dispersed population.
+
+**MAR.** Adjusting the sector mix reduces the typical overestimate from `{python} f"{rv('MAR (sector)', 'naive') - 1:.1%}"` to `{python} f"{rv('MAR (sector)', 'sector-weighted') - 1:.1%}"`. Mean log error falls from `{python} f"{rv('MAR (sector)', 'naive', 'bias_log'):.3f}"` to `{python} f"{rv('MAR (sector)', 'sector-weighted', 'bias_log'):.3f}"`. However, log RMSE rises slightly from `{python} f"{rv('MAR (sector)', 'naive', 'rmse_log'):.3f}"` to `{python} f"{rv('MAR (sector)', 'sector-weighted', 'rmse_log'):.3f}"`. Weighting reduces systematic error here, while the extra variability offsets that gain in overall accuracy. The bias is small to begin with because sector explains little of the variation in loss size, which is consistent with the weak Kruskal-Wallis result.
+
+**MNAR.** Even at $b=0.25$, the typical naive estimate is `{python} f"{mnar[0]:.2f}"` times the true median. At $b=1$, weighting only reduces the ratio from `{python} f"{mnar[2]:.2f}"` to `{python} f"{mnar_w[2]:.2f}"`. Restoring the sector mix cannot recover small losses that are systematically less visible within each sector. The ratios follow a simple rule of thumb: the median ratio is roughly $\exp(b\,s)$, where $s \approx$ `{python} f"{sd_log:.2f}"` is the standard deviation of the true log losses (last column of @tbl-mc-sens). The more spread out the losses, the more a preference for large losses distorts the median.
+
+**Sensitivity.** Under MCAR and sector-based MAR, the median ratios change little with the spread or with the heavier tail. Under the strongest MNAR scenario, however, the ratio rises from `{python} f"{sens.iloc[-1, 0]:.2f}"` to `{python} f"{sens.iloc[-1, 2]:.2f}"` as the dispersion increases from 2.0 to 3.5, and with Student-t errors it is `{python} f"{sens.iloc[-1, 3]:.2f}"` instead of `{python} f"{sens.iloc[-1, 1]:.2f}"`. A given difference in standardized log losses translates into a larger monetary difference when dispersion is high. These values describe stress scenarios: the data do not identify $b$, or even the direction of selection.
+
+### Limitations of the Simulation
+
+We calibrated the simulated losses on the reported amounts, which would themselves be biased if MNAR held, so the simulated truth should not be read as the real truth. The bias ratios do not depend on $\mu$, and we showed their dependence on $\sigma$ in @tbl-mc-sens. The lognormal model fits the middle of the data well but not exactly (@fig-dist); the Student-t variant shows that the large upward bias under MNAR survives a different tail shape, although its size changes. The strength $b$ has no empirical anchor, so the MNAR rows are a sensitivity analysis rather than an estimate of the actual bias, and our design only covers the case where larger losses are more likely to be reported ($b \geq 0$). Finally, our mechanisms are simple: MAR depends on sector only, not on period, and the MNAR weights depend on the loss only, not on sector.
+
