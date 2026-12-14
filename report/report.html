@@ -2372,7 +2372,7 @@ window.Quarto = {
   <div>
     <div class="abstract">
       <div class="block-title">Abstract</div>
-      <p>During the commencement of this project, our initial aim was to forecast the financial cost of a data breach. However, only 324 of the 10,047 reviewed incidents in the VERIS Community Database (VCDB) include a monetary loss. We therefore redirected our objective towards first understanding which incidents these losses represent, and how much the missing information could affect our estimates. Using 322 usable losses converted to Swiss francs, with a median of about CHF 244,000, we find that loss amounts are more frequently available in some sectors and periods than in others: holding the period constant, Finance and Insurance and Retail incidents have about 2.9 and 2.3 times the odds of Health Care incidents of including a loss amount. Loss sizes are extremely heavy-tailed and differ only weakly across sectors. To see how far the median of the reported losses can be trusted, we ran a Monte Carlo simulation in which the true median is known by construction. When reporting is random, the reported median is right on average but imprecise. When reporting depends on sector, weighting by sector removes most of the bias. When larger losses are more likely to be reported, however, the reported median can be about 2 to 20 times too high, and weighting by sector does not fix this. Because the VCDB alone cannot tell us which of these mechanisms holds, the reported median should be read with this assumption in mind.</p>
+      <p>Estimating the financial consequences of data breaches is a major challenge for cyber insurers, particularly when monetary losses are rarely disclosed. This study investigates whether publicly reported losses provide a reliable estimate of the typical financial impact of a data breach and how selective reporting may affect this estimation.Using 10,047 reviewed incidents from the VERIS Community Database (VCDB), we identify 322 usable monetary losses, representing only 3.2% of the dataset, with a median of approximately CHF 244,000. Through exploratory data analysis and statistical testing, we examine differences in reporting behaviour across industries and over time. Our findings reveal substantial disparities in reporting probabilities across sectors, alongside a highly right-skewed distribution of monetary losses. To assess the consequences of missing information, we conduct a Monte Carlo simulation under three missing-data mechanisms (MCAR, MAR and MNAR). The results show that random reporting produces approximately unbiased but imprecise median estimates, while sector-based weighting substantially reduces bias when reporting depends on industry. However, when larger losses are more likely to be disclosed, the reported median can overestimate the true median by a factor of approximately 2 to 20 under the simulated scenarios. These findings highlight the importance of accounting for selective reporting when interpreting publicly available cyber loss data and underline the limitations of relying on disclosed losses alone for actuarial risk assessment and cyber insurance pricing.</p>
     </div>
   </div>
   
@@ -4995,67 +4995,69 @@ Wilson, E. B. (1927). Probable inference, the law of succession, and statistical
 <span id="cb39-52"><a href="#cb39-52" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb39-53"><a href="#cb39-53" aria-hidden="true" tabindex="-1"></a><span class="an">jupyter:</span><span class="co"> python3</span></span>
 <span id="cb39-54"><a href="#cb39-54" aria-hidden="true" tabindex="-1"></a><span class="an">abstract:</span><span class="co"> |</span></span>
-<span id="cb39-55"><a href="#cb39-55" aria-hidden="true" tabindex="-1"></a><span class="co"> During the commencement of this project, our initial aim was to forecast the financial cost of a data breach. However, only 324 of the 10,047 reviewed incidents in the VERIS Community Database (VCDB) include a monetary loss. We therefore redirected our objective towards first understanding which incidents these losses represent, and how much the missing information could affect our estimates. Using 322 usable losses converted to Swiss francs, with a median of about CHF 244,000, we find that loss amounts are more frequently available in some sectors and periods than in others: holding the period constant, Finance and Insurance and Retail incidents have about 2.9 and 2.3 times the odds of Health Care incidents of including a loss amount. Loss sizes are extremely heavy-tailed and differ only weakly across sectors. To see how far the median of the reported losses can be trusted, we ran a Monte Carlo simulation in which the true median is known by construction. When reporting is random, the reported median is right on average but imprecise. When reporting depends on sector, weighting by sector removes most of the bias. When larger losses are more likely to be reported, however, the reported median can be about 2 to 20 times too high, and weighting by sector does not fix this. Because the VCDB alone cannot tell us which of these mechanisms holds, the reported median should be read with this assumption in mind.</span></span>
-<span id="cb39-56"><a href="#cb39-56" aria-hidden="true" tabindex="-1"></a><span class="an">execute:</span><span class="co"> </span></span>
-<span id="cb39-57"><a href="#cb39-57" aria-hidden="true" tabindex="-1"></a><span class="co">  warning: false</span></span>
-<span id="cb39-58"><a href="#cb39-58" aria-hidden="true" tabindex="-1"></a><span class="co">  # Note: echo setting is controlled per-format above (HTML, PDF, DOCX)</span></span>
-<span id="cb39-59"><a href="#cb39-59" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb39-62"><a href="#cb39-62" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
-<span id="cb39-63"><a href="#cb39-63" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: setup</span></span>
-<span id="cb39-64"><a href="#cb39-64" aria-hidden="true" tabindex="-1"></a><span class="co">#| include: false</span></span>
-<span id="cb39-65"><a href="#cb39-65" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb39-66"><a href="#cb39-66" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> io</span>
-<span id="cb39-67"><a href="#cb39-67" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> json</span>
-<span id="cb39-68"><a href="#cb39-68" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> os</span>
-<span id="cb39-69"><a href="#cb39-69" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> urllib.request</span>
-<span id="cb39-70"><a href="#cb39-70" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> zipfile</span>
-<span id="cb39-71"><a href="#cb39-71" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb39-72"><a href="#cb39-72" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
-<span id="cb39-73"><a href="#cb39-73" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
-<span id="cb39-74"><a href="#cb39-74" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.ticker <span class="im">as</span> mticker</span>
-<span id="cb39-75"><a href="#cb39-75" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> seaborn <span class="im">as</span> sns</span>
-<span id="cb39-76"><a href="#cb39-76" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> statsmodels.formula.api <span class="im">as</span> smf</span>
-<span id="cb39-77"><a href="#cb39-77" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb39-78"><a href="#cb39-78" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> scipy <span class="im">import</span> stats</span>
-<span id="cb39-79"><a href="#cb39-79" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> scipy.optimize <span class="im">import</span> brentq</span>
-<span id="cb39-80"><a href="#cb39-80" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> IPython.display <span class="im">import</span> Markdown, display</span>
-<span id="cb39-81"><a href="#cb39-81" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> statsmodels.stats.multitest <span class="im">import</span> multipletests</span>
-<span id="cb39-82"><a href="#cb39-82" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> statsmodels.stats.proportion <span class="im">import</span> proportion_confint</span>
-<span id="cb39-83"><a href="#cb39-83" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb39-84"><a href="#cb39-84" aria-hidden="true" tabindex="-1"></a>RAW_DIR <span class="op">=</span> <span class="st">&quot;../data/raw&quot;</span></span>
-<span id="cb39-85"><a href="#cb39-85" aria-hidden="true" tabindex="-1"></a>PROCESSED_DIR <span class="op">=</span> <span class="st">&quot;../data/processed&quot;</span></span>
-<span id="cb39-86"><a href="#cb39-86" aria-hidden="true" tabindex="-1"></a>RESULTS_DIR <span class="op">=</span> <span class="st">&quot;../results&quot;</span></span>
-<span id="cb39-87"><a href="#cb39-87" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb39-88"><a href="#cb39-88" aria-hidden="true" tabindex="-1"></a>os.makedirs(RAW_DIR, exist_ok<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb39-89"><a href="#cb39-89" aria-hidden="true" tabindex="-1"></a>os.makedirs(PROCESSED_DIR, exist_ok<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb39-90"><a href="#cb39-90" aria-hidden="true" tabindex="-1"></a>os.makedirs(RESULTS_DIR, exist_ok<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb39-91"><a href="#cb39-91" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb39-92"><a href="#cb39-92" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> fmt_int(x):</span>
-<span id="cb39-93"><a href="#cb39-93" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="ss">f&quot;</span><span class="sc">{</span><span class="bu">int</span>(<span class="bu">round</span>(x))<span class="sc">:,}</span><span class="ss">&quot;</span></span>
-<span id="cb39-94"><a href="#cb39-94" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb39-95"><a href="#cb39-95" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> fmt_chf(x):</span>
-<span id="cb39-96"><a href="#cb39-96" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="ss">f&quot;CHF </span><span class="sc">{</span><span class="bu">int</span>(<span class="bu">round</span>(x))<span class="sc">:,}</span><span class="ss">&quot;</span></span>
-<span id="cb39-97"><a href="#cb39-97" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb39-98"><a href="#cb39-98" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> chf_axis(ax, axis<span class="op">=</span><span class="st">&quot;x&quot;</span>):</span>
-<span id="cb39-99"><a href="#cb39-99" aria-hidden="true" tabindex="-1"></a>    target <span class="op">=</span> ax.xaxis <span class="cf">if</span> axis <span class="op">==</span> <span class="st">&quot;x&quot;</span> <span class="cf">else</span> ax.yaxis</span>
-<span id="cb39-100"><a href="#cb39-100" aria-hidden="true" tabindex="-1"></a>    target.set_major_locator(</span>
-<span id="cb39-101"><a href="#cb39-101" aria-hidden="true" tabindex="-1"></a>        mticker.LogLocator(base<span class="op">=</span><span class="dv">10</span>, numticks<span class="op">=</span><span class="dv">12</span>)</span>
-<span id="cb39-102"><a href="#cb39-102" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb39-103"><a href="#cb39-103" aria-hidden="true" tabindex="-1"></a>    target.set_major_formatter(</span>
-<span id="cb39-104"><a href="#cb39-104" aria-hidden="true" tabindex="-1"></a>        mticker.FuncFormatter(</span>
-<span id="cb39-105"><a href="#cb39-105" aria-hidden="true" tabindex="-1"></a>            <span class="kw">lambda</span> v, _: <span class="ss">f&quot;</span><span class="sc">{</span>v<span class="sc">:,.0f}</span><span class="ss">&quot;</span> <span class="cf">if</span> v <span class="op">&gt;=</span> <span class="dv">1</span> <span class="cf">else</span> <span class="ss">f&quot;</span><span class="sc">{</span>v<span class="sc">:g}</span><span class="ss">&quot;</span></span>
-<span id="cb39-106"><a href="#cb39-106" aria-hidden="true" tabindex="-1"></a>        )</span>
-<span id="cb39-107"><a href="#cb39-107" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb39-108"><a href="#cb39-108" aria-hidden="true" tabindex="-1"></a>    target.set_minor_formatter(mticker.NullFormatter())</span>
-<span id="cb39-109"><a href="#cb39-109" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb39-110"><a href="#cb39-110" aria-hidden="true" tabindex="-1"></a><span class="co">&lt;!-- These are your sections, sections/_quarto_guide.qmd should be deleted --&gt;</span></span>
-<span id="cb39-111"><a href="#cb39-111" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb39-112"><a href="#cb39-112" aria-hidden="true" tabindex="-1"></a>{{&lt; include sections/_introduction.qmd &gt;}}</span>
-<span id="cb39-113"><a href="#cb39-113" aria-hidden="true" tabindex="-1"></a>{{&lt; include sections/_data.qmd &gt;}}</span>
-<span id="cb39-114"><a href="#cb39-114" aria-hidden="true" tabindex="-1"></a>{{&lt; include sections/_eda.qmd &gt;}}</span>
-<span id="cb39-115"><a href="#cb39-115" aria-hidden="true" tabindex="-1"></a>{{&lt; include sections/_analysis.qmd &gt;}}</span>
-<span id="cb39-116"><a href="#cb39-116" aria-hidden="true" tabindex="-1"></a>{{&lt; include sections/_montecarlo.qmd &gt;}}</span>
-<span id="cb39-117"><a href="#cb39-117" aria-hidden="true" tabindex="-1"></a>{{&lt; include sections/_conclusion.qmd &gt;}}</span>
+<span id="cb39-55"><a href="#cb39-55" aria-hidden="true" tabindex="-1"></a><span class="co"> Estimating the financial consequences of data breaches is a major challenge for cyber insurers, particularly when monetary losses are rarely disclosed. This study investigates whether publicly reported losses provide a reliable estimate of the typical financial impact of a data breach and how selective reporting may affect this estimation.Using 10,047 reviewed incidents from the VERIS Community Database (VCDB), we identify 322 usable monetary losses, representing only 3.2% of the dataset, with a median of approximately CHF 244,000. Through exploratory data analysis and statistical testing, we examine differences in reporting behaviour across industries and over time. Our findings reveal substantial disparities in reporting probabilities across sectors, alongside a highly right-skewed distribution of monetary losses.</span></span>
+<span id="cb39-56"><a href="#cb39-56" aria-hidden="true" tabindex="-1"></a><span class="co"> To assess the consequences of missing information, we conduct a Monte Carlo simulation under three missing-data mechanisms (MCAR, MAR and MNAR). The results show that random reporting produces approximately unbiased but imprecise median estimates, while sector-based weighting substantially reduces bias when reporting depends on industry. However, when larger losses are more likely to be disclosed, the reported median can overestimate the true median by a factor of approximately 2 to 20 under the simulated scenarios.</span></span>
+<span id="cb39-57"><a href="#cb39-57" aria-hidden="true" tabindex="-1"></a><span class="co"> These findings highlight the importance of accounting for selective reporting when interpreting publicly available cyber loss data and underline the limitations of relying on disclosed losses alone for actuarial risk assessment and cyber insurance pricing.</span></span>
+<span id="cb39-58"><a href="#cb39-58" aria-hidden="true" tabindex="-1"></a><span class="an">execute:</span><span class="co"> </span></span>
+<span id="cb39-59"><a href="#cb39-59" aria-hidden="true" tabindex="-1"></a><span class="co">  warning: false</span></span>
+<span id="cb39-60"><a href="#cb39-60" aria-hidden="true" tabindex="-1"></a><span class="co">  # Note: echo setting is controlled per-format above (HTML, PDF, DOCX)</span></span>
+<span id="cb39-61"><a href="#cb39-61" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb39-64"><a href="#cb39-64" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
+<span id="cb39-65"><a href="#cb39-65" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: setup</span></span>
+<span id="cb39-66"><a href="#cb39-66" aria-hidden="true" tabindex="-1"></a><span class="co">#| include: false</span></span>
+<span id="cb39-67"><a href="#cb39-67" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-68"><a href="#cb39-68" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> io</span>
+<span id="cb39-69"><a href="#cb39-69" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> json</span>
+<span id="cb39-70"><a href="#cb39-70" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> os</span>
+<span id="cb39-71"><a href="#cb39-71" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> urllib.request</span>
+<span id="cb39-72"><a href="#cb39-72" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> zipfile</span>
+<span id="cb39-73"><a href="#cb39-73" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb39-74"><a href="#cb39-74" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb39-75"><a href="#cb39-75" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb39-76"><a href="#cb39-76" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.ticker <span class="im">as</span> mticker</span>
+<span id="cb39-77"><a href="#cb39-77" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> seaborn <span class="im">as</span> sns</span>
+<span id="cb39-78"><a href="#cb39-78" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> statsmodels.formula.api <span class="im">as</span> smf</span>
+<span id="cb39-79"><a href="#cb39-79" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-80"><a href="#cb39-80" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> scipy <span class="im">import</span> stats</span>
+<span id="cb39-81"><a href="#cb39-81" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> scipy.optimize <span class="im">import</span> brentq</span>
+<span id="cb39-82"><a href="#cb39-82" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> IPython.display <span class="im">import</span> Markdown, display</span>
+<span id="cb39-83"><a href="#cb39-83" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> statsmodels.stats.multitest <span class="im">import</span> multipletests</span>
+<span id="cb39-84"><a href="#cb39-84" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> statsmodels.stats.proportion <span class="im">import</span> proportion_confint</span>
+<span id="cb39-85"><a href="#cb39-85" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-86"><a href="#cb39-86" aria-hidden="true" tabindex="-1"></a>RAW_DIR <span class="op">=</span> <span class="st">&quot;../data/raw&quot;</span></span>
+<span id="cb39-87"><a href="#cb39-87" aria-hidden="true" tabindex="-1"></a>PROCESSED_DIR <span class="op">=</span> <span class="st">&quot;../data/processed&quot;</span></span>
+<span id="cb39-88"><a href="#cb39-88" aria-hidden="true" tabindex="-1"></a>RESULTS_DIR <span class="op">=</span> <span class="st">&quot;../results&quot;</span></span>
+<span id="cb39-89"><a href="#cb39-89" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-90"><a href="#cb39-90" aria-hidden="true" tabindex="-1"></a>os.makedirs(RAW_DIR, exist_ok<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb39-91"><a href="#cb39-91" aria-hidden="true" tabindex="-1"></a>os.makedirs(PROCESSED_DIR, exist_ok<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb39-92"><a href="#cb39-92" aria-hidden="true" tabindex="-1"></a>os.makedirs(RESULTS_DIR, exist_ok<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb39-93"><a href="#cb39-93" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-94"><a href="#cb39-94" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> fmt_int(x):</span>
+<span id="cb39-95"><a href="#cb39-95" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="ss">f&quot;</span><span class="sc">{</span><span class="bu">int</span>(<span class="bu">round</span>(x))<span class="sc">:,}</span><span class="ss">&quot;</span></span>
+<span id="cb39-96"><a href="#cb39-96" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-97"><a href="#cb39-97" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> fmt_chf(x):</span>
+<span id="cb39-98"><a href="#cb39-98" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="ss">f&quot;CHF </span><span class="sc">{</span><span class="bu">int</span>(<span class="bu">round</span>(x))<span class="sc">:,}</span><span class="ss">&quot;</span></span>
+<span id="cb39-99"><a href="#cb39-99" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-100"><a href="#cb39-100" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> chf_axis(ax, axis<span class="op">=</span><span class="st">&quot;x&quot;</span>):</span>
+<span id="cb39-101"><a href="#cb39-101" aria-hidden="true" tabindex="-1"></a>    target <span class="op">=</span> ax.xaxis <span class="cf">if</span> axis <span class="op">==</span> <span class="st">&quot;x&quot;</span> <span class="cf">else</span> ax.yaxis</span>
+<span id="cb39-102"><a href="#cb39-102" aria-hidden="true" tabindex="-1"></a>    target.set_major_locator(</span>
+<span id="cb39-103"><a href="#cb39-103" aria-hidden="true" tabindex="-1"></a>        mticker.LogLocator(base<span class="op">=</span><span class="dv">10</span>, numticks<span class="op">=</span><span class="dv">12</span>)</span>
+<span id="cb39-104"><a href="#cb39-104" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb39-105"><a href="#cb39-105" aria-hidden="true" tabindex="-1"></a>    target.set_major_formatter(</span>
+<span id="cb39-106"><a href="#cb39-106" aria-hidden="true" tabindex="-1"></a>        mticker.FuncFormatter(</span>
+<span id="cb39-107"><a href="#cb39-107" aria-hidden="true" tabindex="-1"></a>            <span class="kw">lambda</span> v, _: <span class="ss">f&quot;</span><span class="sc">{</span>v<span class="sc">:,.0f}</span><span class="ss">&quot;</span> <span class="cf">if</span> v <span class="op">&gt;=</span> <span class="dv">1</span> <span class="cf">else</span> <span class="ss">f&quot;</span><span class="sc">{</span>v<span class="sc">:g}</span><span class="ss">&quot;</span></span>
+<span id="cb39-108"><a href="#cb39-108" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="cb39-109"><a href="#cb39-109" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb39-110"><a href="#cb39-110" aria-hidden="true" tabindex="-1"></a>    target.set_minor_formatter(mticker.NullFormatter())</span>
+<span id="cb39-111"><a href="#cb39-111" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb39-112"><a href="#cb39-112" aria-hidden="true" tabindex="-1"></a><span class="co">&lt;!-- These are your sections, sections/_quarto_guide.qmd should be deleted --&gt;</span></span>
+<span id="cb39-113"><a href="#cb39-113" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-114"><a href="#cb39-114" aria-hidden="true" tabindex="-1"></a>{{&lt; include sections/_introduction.qmd &gt;}}</span>
+<span id="cb39-115"><a href="#cb39-115" aria-hidden="true" tabindex="-1"></a>{{&lt; include sections/_data.qmd &gt;}}</span>
+<span id="cb39-116"><a href="#cb39-116" aria-hidden="true" tabindex="-1"></a>{{&lt; include sections/_eda.qmd &gt;}}</span>
+<span id="cb39-117"><a href="#cb39-117" aria-hidden="true" tabindex="-1"></a>{{&lt; include sections/_analysis.qmd &gt;}}</span>
+<span id="cb39-118"><a href="#cb39-118" aria-hidden="true" tabindex="-1"></a>{{&lt; include sections/_montecarlo.qmd &gt;}}</span>
+<span id="cb39-119"><a href="#cb39-119" aria-hidden="true" tabindex="-1"></a>{{&lt; include sections/_conclusion.qmd &gt;}}</span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
