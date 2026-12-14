@@ -1,4 +1,4 @@
-# Exploratory Data Analysis (EDA)
+# Exploratory Data Analysis (EDA) {#sec-eda}
 
 Upon data preprocessing and data cleaning, we found that out of `{python} fmt_int(n_inc)` incidents, `{python} n_rep` (`{python} f"{n_rep / n_inc:.2%}"`) report a loss amount, and that `{python} n_use` of these values are usable, with a median of approximately CHF 244,000. Our exploratory analysis has two aims. For RQ1, we look at *which* records carry a loss, by sector and over time. For RQ2, we look at the size of the losses. Because losses span many orders of magnitude, all loss plots use a logarithmic axis labelled in Swiss francs.
 

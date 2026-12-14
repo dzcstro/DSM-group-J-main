@@ -2402,7 +2402,7 @@ window.Quarto = {
   <li><a href="#data-quality-issues" id="toc-data-quality-issues" class="nav-link" data-scroll-target="#data-quality-issues"><span class="header-section-number">4.4</span> Data Quality Issues</a></li>
   <li><a href="#reproducibility" id="toc-reproducibility" class="nav-link" data-scroll-target="#reproducibility"><span class="header-section-number">4.5</span> Reproducibility</a></li>
   </ul></li>
-  <li><a href="#exploratory-data-analysis-eda" id="toc-exploratory-data-analysis-eda" class="nav-link" data-scroll-target="#exploratory-data-analysis-eda"><span class="header-section-number">5</span> Exploratory Data Analysis (EDA)</a>
+  <li><a href="#sec-eda" id="toc-sec-eda" class="nav-link" data-scroll-target="#sec-eda"><span class="header-section-number">5</span> Exploratory Data Analysis (EDA)</a>
   <ul class="collapse">
   <li><a href="#sec-eda-dist" id="toc-sec-eda-dist" class="nav-link" data-scroll-target="#sec-eda-dist"><span class="header-section-number">5.1</span> Distribution of Reported Losses</a></li>
   <li><a href="#sec-eda-time" id="toc-sec-eda-time" class="nav-link" data-scroll-target="#sec-eda-time"><span class="header-section-number">5.2</span> Reporting over Time</a></li>
@@ -2430,7 +2430,7 @@ window.Quarto = {
   <li><a href="#interpretation" id="toc-interpretation" class="nav-link" data-scroll-target="#interpretation"><span class="header-section-number">6.2.5</span> Interpretation</a></li>
   <li><a href="#limitations-of-the-simulation" id="toc-limitations-of-the-simulation" class="nav-link" data-scroll-target="#limitations-of-the-simulation"><span class="header-section-number">6.2.6</span> Limitations of the Simulation</a></li>
   </ul></li>
-  <li><a href="#answers-to-the-research-questions-and-final-analysis" id="toc-answers-to-the-research-questions-and-final-analysis" class="nav-link" data-scroll-target="#answers-to-the-research-questions-and-final-analysis"><span class="header-section-number">6.3</span> Answers to the Research Questions and Final Analysis</a>
+  <li><a href="#sec-answers" id="toc-sec-answers" class="nav-link" data-scroll-target="#sec-answers"><span class="header-section-number">6.3</span> Answers to the Research Questions and Final Analysis</a>
   <ul class="collapse">
   <li><a href="#rq1-which-records-include-a-loss-amount" id="toc-rq1-which-records-include-a-loss-amount" class="nav-link" data-scroll-target="#rq1-which-records-include-a-loss-amount"><span class="header-section-number">6.3.1</span> RQ1: Which records include a loss amount?</a></li>
   <li><a href="#rq2-do-reported-losses-differ-across-sectors" id="toc-rq2-do-reported-losses-differ-across-sectors" class="nav-link" data-scroll-target="#rq2-do-reported-losses-differ-across-sectors"><span class="header-section-number">6.3.2</span> RQ2: Do reported losses differ across sectors?</a></li>
@@ -2504,7 +2504,7 @@ window.Quarto = {
 <p>Sector is one of the first plausible predictors one would use to estimate the loss of a breach. If losses differ systematically by sector, sector is a useful predictor, and the sector mix of the reported sample also affects the overall estimate. If they differ little, sector alone predicts loss size poorly, and other characteristics of the incident would be needed.</p>
 <p><strong>RQ3. Under different missing-data mechanisms (MCAR, MAR, MNAR), how well does the median of reported losses estimate the median loss of all breaches in the database, and does reweighting by sector help?</strong></p>
 <p>This is the practical question for anyone who needs to budget for or insure against breach losses, because the only losses we can explore empirically are the ones that were reported. Since the data cannot reveal which mechanism applies, we build simulated populations in which every loss is known, hide most of them under each mechanism, and compare the median of the remaining losses with the true median, with and without reweighting by sector.</p>
-<p>RQ1 and RQ2 are answered with the real data (Sections <strong>?@sec-eda</strong> and <a href="#sec-tests" class="quarto-xref">6.1</a>), and RQ3 with the Monte Carlo study (Section <a href="#sec-mc" class="quarto-xref">6.2</a>). Section <strong>?@sec-answers</strong> brings the three answers together.</p>
+<p>RQ1 and RQ2 are answered with the real data (Sections <a href="#sec-eda" class="quarto-xref">5</a> and <a href="#sec-tests" class="quarto-xref">6.1</a>), and RQ3 with the Monte Carlo study (Section <a href="#sec-mc" class="quarto-xref">6.2</a>). Section <a href="#sec-answers" class="quarto-xref">6.3</a> brings the three answers together.</p>
 <section id="evolution-of-the-research-questions" class="level2" data-number="3.1">
 <h2 data-number="3.1" class="anchored" data-anchor-id="evolution-of-the-research-questions"><span class="header-section-number">3.1</span> Evolution of the Research Questions</h2>
 <p>Our initial proposal addressed two principal questions: what predicts loss disclosure, and what predicts the loss amount once disclosed. Considering that only 324 of the 10,047 records report a loss, we shifted our focus from predicting loss amounts to first understanding what the reported losses represent. <a href="#tbl-changes" class="quarto-xref">Table 1</a> summarises how the project moved from prediction to the study of reporting.</p>
@@ -2889,7 +2889,7 @@ median with Yahoo corrected: CHF 243,996 | without the USD 20 record: CHF 243,99
 </div>
 </section>
 </section>
-<section id="exploratory-data-analysis-eda" class="level1" data-number="5">
+<section id="sec-eda" class="level1" data-number="5">
 <h1 data-number="5"><span class="header-section-number">5</span> Exploratory Data Analysis (EDA)</h1>
 <p>Upon data preprocessing and data cleaning, we found that out of 10,047 incidents, 324 (3.22%) report a loss amount, and that 322 of these values are usable, with a median of approximately CHF 244,000. Our exploratory analysis has two aims. For RQ1, we look at <em>which</em> records carry a loss, by sector and over time. For RQ2, we look at the size of the losses. Because losses span many orders of magnitude, all loss plots use a logarithmic axis labelled in Swiss francs.</p>
 <section id="sec-eda-dist" class="level2" data-number="5.1">
@@ -3225,7 +3225,7 @@ Figure 5: Usable reported losses (CHF, log scale) in the five sectors with at l
 </section>
 <section id="findings-and-discussion" class="level1" data-number="6">
 <h1 data-number="6"><span class="header-section-number">6</span> Findings and Discussion</h1>
-<p>In this section, we address our principal research questions by first testing whether the patterns we observed in the EDA are larger than sheer chance (Section <a href="#sec-tests" class="quarto-xref">6.1</a>). We then implement a Monte Carlo study to ask how far the reported losses can be trusted (Section <a href="#sec-mc" class="quarto-xref">6.2</a>), and ultimately, consolidate our findings (Section <strong>?@sec-answers</strong>).</p>
+<p>In this section, we address our principal research questions by first testing whether the patterns we observed in the EDA are larger than sheer chance (Section <a href="#sec-tests" class="quarto-xref">6.1</a>). We then implement a Monte Carlo study to ask how far the reported losses can be trusted (Section <a href="#sec-mc" class="quarto-xref">6.2</a>), and ultimately, consolidate our findings (Section <a href="#sec-answers" class="quarto-xref">6.3</a>).</p>
 <section id="sec-tests" class="level2" data-number="6.1">
 <h2 data-number="6.1" class="anchored" data-anchor-id="sec-tests"><span class="header-section-number">6.1</span> Statistical Tests</h2>
 <section id="framework-and-methods" class="level3" data-number="6.1.1">
@@ -4279,8 +4279,8 @@ Table 9: Sensitivity of the naive median ratio (median over 1,000 replications)
 <p>We calibrated the simulated losses on the reported amounts, which would themselves be biased if MNAR held, so the simulated truth should not be read as the real truth. The bias ratios do not depend on <span class="math inline">\mu</span>, and we showed their dependence on <span class="math inline">\sigma</span> in <a href="#tbl-mc-sens" class="quarto-xref">Table 9</a>. The lognormal model fits the middle of the data well but not exactly (<a href="#fig-dist" class="quarto-xref">Figure 1</a>); the Student-t variant shows that the large upward bias under MNAR survives a different tail shape, although its size changes. The strength <span class="math inline">b</span> has no empirical anchor, so the MNAR rows are a sensitivity analysis rather than an estimate of the actual bias, and our design only covers the case where larger losses are more likely to be reported (<span class="math inline">b \geq 0</span>). Finally, our mechanisms are simple: MAR depends on sector only, not on period, and the MNAR weights depend on the loss only, not on sector.</p>
 </section>
 </section>
-<section id="answers-to-the-research-questions-and-final-analysis" class="level2" data-number="6.3">
-<h2 data-number="6.3" class="anchored" data-anchor-id="answers-to-the-research-questions-and-final-analysis"><span class="header-section-number">6.3</span> Answers to the Research Questions and Final Analysis</h2>
+<section id="sec-answers" class="level2" data-number="6.3">
+<h2 data-number="6.3" class="anchored" data-anchor-id="sec-answers"><span class="header-section-number">6.3</span> Answers to the Research Questions and Final Analysis</h2>
 <section id="rq1-which-records-include-a-loss-amount" class="level3" data-number="6.3.1">
 <h3 data-number="6.3.1" class="anchored" data-anchor-id="rq1-which-records-include-a-loss-amount"><span class="header-section-number">6.3.1</span> RQ1: Which records include a loss amount?</h3>
 <p>Loss amounts were more frequently available in Finance and Insurance and Retail than in Health Care, and less frequently available for recent incidents. The chi-square test showed an association between sector and the availability of a loss amount across the ten largest sector categories (<span class="math inline">p &lt; 0.001</span>). We then used logistic regression to compare records from the same period. The estimated odds of finding a loss amount were 2.9 times as high in Finance and Insurance and 2.3 times as high in Retail as in Health Care (2.7 and 2.3 when year enters as a straight line). Both differences persisted when we excluded incidents from 2021 onwards.</p>
