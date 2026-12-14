@@ -1,80 +1,79 @@
-# Introduction
+# Overview and Motivation
 
-## Background and Motivation
+## Introduction
 
-Our initial proposal aimed to address two principal questions:
+Data breaches represent a major source of financial risk for firms and insurance providers. However, estimating their financial severity is particularly challenging, because most organisations do not publicly disclose the financial losses associated with these breaches. The few losses that are on record are therefore a selected sample, and any estimate built on them inherits such selection.
 
-**P.1.** What predicts loss disclosure?\
-**P.2.** What predicts the loss amount once disclosed?\
+## Overview and Motivation
 
-The proposed methodology was to model disclosure through logistic regression and a tree-based model; compare with external sources (Verizon's DBIR and HIPAA breach reports); present results through visualizations and summary statistics; and when given ample time, predict losses in three to five sectors against a sector-median benchmark. The five supporting questions previously raised were the following:
+From an actuarial perspective, modeling the severity of these incidents is essential to quantifying cyber risk and assessing potential insured losses. This is what first drew us to the topic. Our initial proposal aimed to predict the loss amount of a breach, but as soon as we explored the data we realised that missing information is the main challenge of this project. Instead of abandoning the pursuit altogether, we found that this problem opens a new avenue of research: what can actually be learned from such a small sample of losses?
 
-**S.1.** What does the data look like across sector, year, breach type and other key variables?\
-**S.2.** How do incident characteristics and reported losses vary across sectors, breach methods and time?\
-**S.3.** Who discloses a loss amount, which sectors do not, and what are their motivations?\
-**S.4.** Can factors such as industry and hacking vectors explain the type and magnitude of losses?\
-**S.5.** Can loss amounts be predicted, and if not, what gaps in the data stand in the way? 
+Our project focuses on the VERIS Community Database (VCDB), a public database of reported breaches [@vcdb]. We use 10,047 reviewed incident records. Only 324 of them include a reported monetary loss, and after exclusions the 322 usable loss amounts (3.20% of records) have a median of about CHF 244,000. This raises an important statistical dilemma: **the incidents with a reported loss may not be representative of all recorded breaches, and if they are not, how wrong can an estimate based on them be?**
 
-## Adjustments to the original proposal
+## Background
 
-Considering there are only 324 of 10,047 records disclosing losses, we now shifted our focus from predicting future loss amounts to first and principally, understanding what the disclosed losses represent. Missing data is the main challenge of this project; but instead of altogether abandoning the pursuit we found that such problem opens a new avenue of research; in particular, a study on the nature of missingness in data in the context of cyber insurance. The central question has now been reframed to what could be actually derived from such a small sample: whether for instance, such losses can be trusted as a representation of all breaches. In this light we therefore added a Monte Carlo study of missing-data mechanisms, to be reported in the next update.
+Throughout the report, we call a loss *reported* when the incident record contains an overall loss amount (`impact.overall_amount`). We deliberately avoid saying that the victim "disclosed" the loss, because VCDB records are coded by volunteers from news articles, court documents and other public sources, so a loss amount appears because someone reported it, not necessarily because the organisation itself published it. We also note that VCDB only contains publicly known incidents, so our population is "breaches recorded in VCDB", which is itself a subset of all breaches.
 
-To address S.1. and S.2. with our ongoing data exploration, we have so far streamlined the variables down to sector, year, and loss amounts. The breach-related variables (e.g. breach type, breach method, error type and data-compromise counts) are deferred to the next stage, alongside S4 on hacking vectors. Industry in S.4. has been addressed through the comparison of loss sizes across sectors.
+Whether the reported losses can be trusted depends on the missing-data mechanism, following D. Rubin's *Inference and Missing Data* [@rubin1976]. Losses may be:
 
-For S.3., we narrowed the problem to *who* discloses loss amounts. The data shows which sectors report a loss and which do not, but it does not answer the question why. Hence, motivations such as regulatory reporting duties will be discussed in our final report from the literature, and not necessarily tested.
+- **missing completely at random (MCAR)**, when every record has the same chance of having its loss reported;
+- **missing at random (MAR)**, when the chance depends only on observed characteristics such as sector or year;
+- **missing not at random (MNAR)**, when the chance depends on the size of the loss itself, for example because large losses are more newsworthy or more often litigated.
 
-Finally, S.5. has been reframed as an optional pursuit. Before fitting prediction models, it is first essential to ask what the disclosed losses can support at all, and such depends on why the other losses are missing.
+The data can tell us whether reporting depends on observed variables, and therefore whether MCAR is plausible. They cannot, however, distinguish MAR from MNAR, because the hidden losses are by definition unobserved [@littlerubin2019].
 
-Other changes:
+## Project Objectives
 
--   **Title.** The working title has been refined to what is attainable within the given time frame and limited data. As the subject no longer promises machine learning for severity, we modified it by shifting focus on the study of disclosure and the reliability of loss estimates.
+The main objective of our project is to investigate which breaches have a reported monetary loss, and whether the typical reported loss represents the typical loss of all breaches in the database. More concretely, we aim to:
 
--   **Data.** We read the raw VCDB JSON files at a fixed version (commit 6f3ef62) instead of the CSV file. This gives 10,047 reviewed incidents and 324 loss amounts, and we use only the necessary fields, not the 2,683 CSV columns. The counts differ from those in the proposal (10,596 and 337), so the figures we report are from our own extraction dated November 13, 2026.
+1. describe how reporting varies with the victim's sector and the incident year, and test whether these differences are larger than chance;
+2. compare the size of reported losses across sectors;
+3. measure how far the median of reported losses can be from the truth under MCAR, MAR and MNAR, using a Monte Carlo simulation in which the true median loss is known by construction, and check whether reweighting by sector helps.
 
--   **Currency.** Losses are converted to Swiss francs (CHF) for homogeneity, using annual average exchange rates from the Swiss National Bank.
+Predicting individual loss amounts, which was part of our original proposal, became a secondary objective that we do not pursue in this report. We explain why in Section [-@sec-rq].
 
--   **Year** We treat Year as a key variable, as it plays a larger role than previously expected. This is because record counts and disclosure rates change strongly over time. We check that conclusions hold without incidents from 2021 onward, where almost no losses are recorded.
-
--   **Monte Carlo study.** Because unreported losses make up about 97% of our data, we will add a simulation of missing-data mechanisms. It tests how far the median of the disclosed losses can be trusted under different assumptions about why losses go unreported.
-
--   **Deferred.** The tree-based disclosure model, AUC and calibration, regularised variable selection, the external comparison and the loss-prediction models are deferred to the next phase of the project, when given ample time.
-
-## Refined project goals
-
-Data breaches represent a major source of financial risk for firms and insurance providers. From an actuarial perspective, modelling the severity of these incidents is essential to quantifying cyber risk and assessing potential insured losses. However, estimating their financial severity is particularly challenging because most organizations do not publicly disclose the financial losses associated with these data breaches.
-
-Our project focuses on the VERIS Community Database (VCDB), a public database of reported breaches. We use 10,047 reviewed incident records. Only 324 of them include a reported monetary loss, and after exclusions, the 322 usable loss amounts (3.22%) have a median of about CHF 244,000. This raises an important statistical dilemma: the incidents with a reported loss may not be representative of all reported breaches.
-
-The main objective of our project is to investigate which breaches disclose a monetary loss and whether the typical disclosed loss represents the typical loss of all breaches. This depends on the missing-data mechanism based on D.Rubin's Inference and Missing Data: losses may be missing completely at random (MCAR), missing at random given observed characteristics such as sector (MAR), or missing not at random because the size of the loss itself affects disclosure (MNAR). The data cannot reveal which mechanism holds, because hidden losses are unobserved. We will therefore combine an analysis of the real data with a Monte Carlo simulation in which the true median loss is known by construction.
-
-## Research Questions
-
-Our research aims to address the following:
-
-**R1. Which breaches reports disclose a loss amount?**
-
-If disclosure were random, the 324 reported losses would be a small but fair sample. If it depends on sector or period, the reported losses overrepresent some kinds of breaches, and any estimate built on them inherits such imbalance.
-
-VCDB records each incident's industry (NAICS sector) and year, so we can compare disclosure rates across sectors over time. We test whether sector differences remain after accounting for year, because both record counts and disclosure rates change strongly over time.
-
-**R2. Do loss sizes significantly vary across sectors?**
-
-Sector is one of the first plausible predictor variables one would use to estimate the loss of a breach. If losses differ systematically by sector, then it is a useful predictor, and the sector mix of the disclosed sample also affects the overall estimate. If they differ little, sector alone predicts loss size poorly, and other characteristics of the incident would be needed.
-
-For disclosed losses, converted to Swiss francs with the exchange rate of each incident year, we compare amounts across the sectors with enough observations, using medians and a log scale because losses are heavy-tailed. This also tells us whether sector is worth including in the loss-prediction models of our secondary/optional objective.
-
-**3. How far can we trust the typical-loss estimate?**
-
-This is the practical question for anyone who needs to budget for or insure against breach losses, because the only losses we can empirically explore are the ones companies or institutions chose to disclose. Whether the disclosed median is a good estimate depends on how losses go missing: completely at random (MCAR), depending on an observed characteristic such as sector (MAR), or depending on the loss itself (MNAR). The data cannot reveal which applies, because hidden losses are unobserved.
-
-We will build a simulated population in which every loss is known, hide most of them under each mechanism, and compare the median of the disclosed losses with the true median, with and without reweighting by sector. This will show when disclosed losses can be trusted and when they cannot.
-
-As a secondary objective and when given ample time, we also consider exploring whether reported losses can be predicted with statistical methods, taking into account the limitations of the data.
-
-# Related Work
+# Related Work {#sec-related}
 
 Research on cyber risk has extensively examined how losses from data breaches are distributed and what drives their size. A significant body of work focuses on the heavy-tailed nature of these events, in which a few extreme cases dominate the totals. For example, @maillart2010 documented heavy-tailed distributions in breach-related cyber risks, and @edwards2016 showed that breach size is approximately log-normally distributed, so that the increases which attract media attention can be explained by the tail rather than by a real trend. Further contributions, such as @eling2019, moved from breach size to actual financial losses recorded in an operational risk database and showed that the number of records exposed is not a reliable stand-in for the cost of a breach, which is why we study monetary losses directly.
 
 Parallel to this, a second line of research has focused on the quality and availability of loss data. @romanosky2016 analysed more than 12,000 cyber events and found that the typical incident costs less than USD 200,000, while stressing how little reliable cost data exists. @biener2015 used cyber events from an operational risk database to discuss the insurability of cyber risk, and @shevchenko2023 showed that the frequency and severity of losses depend on the business sector and on the type of cyber threat. Most of these studies rely on proprietary or insurer-sourced databases. The Verizon Data Breach Investigations Report [@verizon2026] pools incidents from many contributors using the VERIS vocabulary, and the VERIS Community Database that we use [@vcdb] is its public counterpart.
 
-More recent work on disclosure and missing data provides the statistical framework for interpreting such thin loss samples. @romanosky2011 studied US breach notification laws and found that they modestly reduced identity theft, although such duties concern the breach itself rather than its
+More recent work on disclosure and missing data provides the statistical framework for interpreting such thin loss samples. @romanosky2011 studied US breach notification laws and found that they modestly reduced identity theft, although such duties concern the breach itself rather than its financial cost. @rubin1976 and @littlerubin2019 define the MCAR/MAR/MNAR framework and show that inverse-probability weighting corrects for MAR but not for MNAR. In econometrics, @heckman1979 shows how selecting observations on the outcome biases estimates, which is the MNAR case of our study. Finally, @morris2019 give guidance for simulation studies (define the aim, data-generating process, estimand, methods and performance measures before running), which we follow in Section [-@sec-mc].
+
+**Our contribution.** Previous work fits distributions to reported losses, usually from proprietary databases. We use a public database and ask instead how much a summary of the reported losses can be trusted, given that 97% of losses are missing, and we quantify the answer under explicit assumptions.
+
+# Research Questions {#sec-rq}
+
+Our research aims to address the following three questions:
+
+**RQ1. Which breach records in VCDB include a monetary loss amount, and is the probability of a loss being reported related to the victim's sector and the incident year?**
+
+If reporting were random, the 324 reported losses would be a small but fair sample. If it depends on sector or period, the reported losses overrepresent some kinds of breaches, and any estimate built on them inherits such imbalance. VCDB records each incident's industry (NAICS sector) and year, so we can compare reporting rates across sectors over time. We test whether sector differences remain after accounting for time, because both record counts and reporting rates change strongly over the years.
+
+**RQ2. Do reported loss amounts differ across sectors?**
+
+Sector is one of the first plausible predictors one would use to estimate the loss of a breach. If losses differ systematically by sector, sector is a useful predictor, and the sector mix of the reported sample also affects the overall estimate. If they differ little, sector alone predicts loss size poorly, and other characteristics of the incident would be needed.
+
+**RQ3. Under different missing-data mechanisms (MCAR, MAR, MNAR), how well does the median of reported losses estimate the median loss of all breaches in the database, and does reweighting by sector help?**
+
+This is the practical question for anyone who needs to budget for or insure against breach losses, because the only losses we can explore empirically are the ones that were reported. Since the data cannot reveal which mechanism applies, we build simulated populations in which every loss is known, hide most of them under each mechanism, and compare the median of the remaining losses with the true median, with and without reweighting by sector.
+
+RQ1 and RQ2 are answered with the real data (Sections [-@sec-eda] and [-@sec-tests]), and RQ3 with the Monte Carlo study (Section [-@sec-mc]). Section [-@sec-answers] brings the three answers together.
+
+## Evolution of the Research Questions
+
+Our initial proposal addressed two principal questions: what predicts loss disclosure, and what predicts the loss amount once disclosed. Considering that only 324 of the 10,047 records report a loss, we shifted our focus from predicting loss amounts to first understanding what the reported losses represent. @tbl-changes summarises how the project moved from prediction to the study of reporting.
+
+| Proposal | Final report | Reason |
+|---|---|---|
+| P1: What predicts loss disclosure? | RQ1, reworded as *reporting* and tied to sector and year | VCDB amounts come from public sources, not from the victims themselves |
+| P2: What predicts the loss amount? | RQ2, a test of differences across sectors; prediction dropped | 322 usable amounts and weak predictors (@sec-test3) |
+| S1–S5 supporting questions | Covered by the EDA and the tests; breach-type variables deferred | Time constraints; sector and year carry the main story |
+| Logistic and tree-based models, AUC | Logistic regression for inference only | The goal is explanation, not classification |
+| VCDB CSV (2,683 columns) | Raw JSON at a pinned commit | Fewer, documented variables and reproducible counts |
+| Losses in original currencies | Losses converted to CHF | Comparability |
+| — | Monte Carlo study of missing-data mechanisms (RQ3) | About 97% of losses are missing, so their mechanism is the key unknown |
+
+: Changes from the proposal to the final report. {#tbl-changes}
+
+The supporting question on *who* discloses a loss (S.3) was narrowed down to *which records* carry a loss. The data show which sectors report a loss and which do not, but they cannot tell us why. Motivations such as regulatory reporting duties are therefore discussed from the literature rather than tested. Finally, predicting loss amounts (S.5) became optional: before fitting prediction models, it is first essential to ask what the reported losses can support at all, and this depends on why the other losses are missing.
