@@ -2,7 +2,7 @@
 
 ## Introduction
 
-Data breaches represent a major source of financial risk for firms and insurance providers. However, estimating their financial severity is particularly challenging, because most organisations do not publicly disclose the financial losses associated with these breaches. The few losses that are on record are therefore a selected sample, and any estimate built on them inherits such selection.
+Data breaches represent a major source of financial risk for firms and insurance providers. However, estimating their financial severity is particularly challenging, because most organisations do not publicly disclose the financial losses associated with these breaches. The few losses that are on record are therefore a selected sample, and any estimate built on them may inherit this selection bias.
 
 ## Overview and Motivation
 

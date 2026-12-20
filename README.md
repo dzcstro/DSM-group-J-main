@@ -5,11 +5,11 @@
 
 The project template was initially developed by [Ilia Azizi](https://iliaazizi.com/) with [main source here](https://github.com/Unco3892/datascience-template).
 
-We use [Quarto](https://quarto.org/) for the template, which starts from a single `report.qmd` file and can give several outputs:
+We use [Quarto](https://quarto.org/) for the template, which starts from a single `final_J.qmd` file and can give several outputs:
 
-- 🌐 HTML report called `report.html`
-- 📑 PDF report called `report.pdf`
-- 📝 Microsoft Word report called `report.docx` (you can also directly edit this instead of the `report.qmd`)
+- 🌐 HTML report called `final_J.html`
+- 📑 PDF report called `final_J.pdf`
+- 📝 Microsoft Word report called `final_J.docx` (you can also directly edit this instead of the `final_J.qmd`)
 
 
 ![How Quarto Works](report/images/qmd-how-it-works.png)
@@ -85,7 +85,7 @@ Make sure the following software is installed:
 5. **Render your report**
 
    ```bash
-   quarto render report/report.qmd
+   quarto render report/final_J.qmd
    ```
 
 #### Alternative: Render with Anaconda Navigator
@@ -126,10 +126,10 @@ Make sure the following software is installed:
    From your project root folder, run:
 
    ```bash
-   quarto render report/report.qmd
+   quarto render report/final_J.qmd
    ```
 
-   This generates the report in the formats specified in `report.qmd` (HTML, PDF, and/or DOCX).
+   This generates the report in the formats specified in `final_J.qmd` (HTML, PDF, and/or DOCX).
 
 ## Project Structure
 
@@ -140,7 +140,7 @@ Make sure the following software is installed:
 │   └── processed/     # Cleaned data
 ├── report/
 │   ├── sections/      # Report sections (.qmd files)
-│   ├── report.qmd     # Main report file
+│   ├── final_J.qmd     # Main report file
 │   └── references.bib # Bibliography
 ├── src/               # Python modules
 └── requirements.txt   # Package dependencies
@@ -187,7 +187,7 @@ Your project is reproducible if anyone can:
 2. Create conda environment: `conda create -n dsmfm_project python`
 3. Activate environment: `conda activate dsmfm_project`
 4. Install dependencies: `pip install -r requirements.txt`
-5. Render report: `quarto render report/report.qmd`
+5. Render report: `quarto render report/final_J.qmd`
 
 All results should match exactly.
 

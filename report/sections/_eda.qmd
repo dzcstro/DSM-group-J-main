@@ -179,7 +179,7 @@ overlap_text = ("They overlap for every pair of sectors." if not no_overlap else
 
 We compare loss sizes only for the sectors with at least 15 usable amounts, because a median from fewer values is too unstable (Education, with 14, just misses the cut). In @fig-size-sector, the black vertical bars mark the medians, ordered from `{python} boot_tbl['median'].idxmin()` at about `{python} fmt_chf(boot_tbl['median'].min())` up to `{python} boot_tbl['median'].idxmax()` at about `{python} fmt_chf(boot_tbl['median'].max())`, a factor of about `{python} f"{med_ratio:.0f}"`. The grey bands show bootstrap confidence intervals for each median, and they are wide. `{python} overlap_text`
 
-Noticeably, the spread within each sector is far larger than the gaps between the medians: within each sector, the middle 90% of losses spans `{python} f"{min(spread.values()):.1f}"` to `{python} f"{max(spread.values()):.1f}"` orders of magnitude. Public administration appears more tightly clustered, with most points near CHF 100,000, while Information (n = 20) appears sparse, so its median is uncertain. Overall, @fig-size-sector implies that sector alone is unlikely to predict loss size well.
+Notably, the spread within each sector is far larger than the gaps between the medians: within each sector, the middle 90% of losses spans `{python} f"{min(spread.values()):.1f}"` to `{python} f"{max(spread.values()):.1f}"` orders of magnitude. Public administration appears more tightly clustered, with most points near CHF 100,000, while Information (n = 20) appears sparse, so its median is uncertain. Overall, @fig-size-sector implies that sector alone is unlikely to predict loss size well.
 
 ## Key Findings from the EDA {#sec-key}
 

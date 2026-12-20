@@ -53,7 +53,7 @@ This distinction matters for the VCDB. Finance and Insurance was overrepresented
 
 ## Summary
 
-Upon commencement of this project, our initial aim was to predict the financial cost of a data breach. As we further explored the VERIS Community Database (VCDB), we found that only `{python} n_rep` of the `{python} fmt_int(n_inc)` reviewed incidents included a monetary loss. This led us to reframe our objective. Before using these amounts to estimate the cost of a typical breach, we wanted to understand which incidents they represented, and how much the missing information could affect our estimates.
+At the beginning of this project, our initial aim was to predict the financial cost of a data breach. As we further explored the VERIS Community Database (VCDB), we found that only `{python} n_rep` of the `{python} fmt_int(n_inc)` reviewed incidents included a monetary loss. This led us to reframe our objective. Before using these amounts to estimate the cost of a typical breach, we wanted to understand which incidents they represented, and how much the missing information could affect our estimates.
 
 What we found is that the reported losses tell us more about which incidents end up with a loss figure than about the typical breach. Loss amounts are more often available in some sectors and periods than in others, sector explains little of how large a loss is, and the median of about CHF `{python} f"{round(med_chf, -3):,.0f}"` can only be trusted under assumptions about missing losses that the VCDB alone cannot check.
 

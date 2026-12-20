@@ -205,7 +205,7 @@ Once all these procedures were executed, we found that `{python} n_rep` of the `
 
 ## Reproducibility
 
-Our report can be reproduced from the group repository: clone it, install the packages in `requirements.txt`, and run `quarto render report/report.qmd`. The report reads the two files in `data/processed/`, the SNB exchange rates and our committed cleaned table `vcdb_clean.csv`. Rendering downloads the pinned VCDB archive (about 60 MB) into `data/raw/` if it is not already there, rebuilds the cleaned table and checks it against the committed one, and reruns the Monte Carlo study. The simulation results are saved to `results/mc_results.csv` and `results/mc_sensitivity_sigma.csv`, in the same format as our companion notebook `notebooks/MonteCarloCode.ipynb`, which produces identical numbers. All random numbers come from fixed seeds.
+Our report can be reproduced from the group repository: clone it, install the packages in `requirements.txt`, and run `quarto render report/final_J.qmd`. The report reads the two files in `data/processed/`, the SNB exchange rates and our committed cleaned table `vcdb_clean.csv`. Rendering downloads the pinned VCDB archive (about 60 MB) into `data/raw/` if it is not already there, rebuilds the cleaned table and checks it against the committed one, and reruns the Monte Carlo study. The simulation results are saved to `results/mc_results.csv` and `results/mc_sensitivity_sigma.csv`, in the same format as our companion notebook `notebooks/MonteCarloCode.ipynb`, which produces identical numbers. All random numbers come from fixed seeds.
 
 ```{python}
 #| label: session
